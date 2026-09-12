@@ -1,0 +1,26 @@
+from enum import Enum
+from typing import Optional
+from pydantic import BaseModel, Field, EmailStr
+
+class UserRole(str, Enum):
+    ADMIN = "admin"
+    SUPPORT = "support"
+    USER = "user"
+
+# Esquema para la creación de usuarios (Entrada)
+class UserCreate(BaseModel):
+    name: str = Field(..., min_length=3, description="Nombre del usuario (mínimo 3 caracteres)")
+    email: EmailStr = Field(..., description="Correo electrónico válido")
+    role: UserRole = Field(..., description="Rol del usuario: admin, support o user")
+    is_active: bool = Field(default=True, description="Estado del usuario")
+
+# Esquema para la respuesta HTTP (Salida)
+class UserResponse(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    role: UserRole
+    is_active: bool
+
+    class Config:
+        from_attributes = True
