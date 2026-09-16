@@ -22,19 +22,19 @@ El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semill
 
 ### Conceptos de FastAPI aplicados
 
-| Concepto                                               | Dónde se aplica                                                                    |
-| :----------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| `FastAPI()` + Uvicorn                                  | `app/main.py`                                                                      |
-| Documentación automática                               | `/docs` (Swagger UI) y `/redoc` (ReDoc)                                            |
-| Métodos `GET`, `POST`, `PUT`, `PATCH`, `DELETE`        | `app/routes/user_routes.py`                                                        |
-| Path Parameters                                        | `GET /users/{user_id}`, `PATCH /users/{user_id}`, `DELETE /users/{user_id}`        |
-| Query Parameters                                       | `GET /users?role=&is_active=`                                                       |
-| Modelos Pydantic v2 (`BaseModel`, `Field`, `EmailStr`) | `app/schemas/user_schema.py`                                                       |
-| Enumeraciones                                          | `UserRole` (`admin`, `support`, `user`)                                            |
-| Dependency Injection (`Depends`)                       | `app/dependencies/user_dependencies.py`                                            |
-| Cabeceras HTTP (`Response`)                            | `X-App-Name`, `X-API-Version`, `Location`                                           |
-| Response Models                                        | `UserResponse`, `UserListResponse` (ocultan `password`)                            |
-| `model_dump()`                                         | Conversión de modelos en `app/routes/user_routes.py`                               |
+| Concepto                                               | Dónde se aplica                                                             |
+| :----------------------------------------------------- | :-------------------------------------------------------------------------- |
+| `FastAPI()` + Uvicorn                                  | `app/main.py`                                                               |
+| Documentación automática                               | `/docs` (Swagger UI) y `/redoc` (ReDoc)                                     |
+| Métodos `GET`, `POST`, `PUT`, `PATCH`, `DELETE`        | `app/routes/user_routes.py`                                                 |
+| Path Parameters                                        | `GET /users/{user_id}`, `PATCH /users/{user_id}`, `DELETE /users/{user_id}` |
+| Query Parameters                                       | `GET /users?role=&is_active=`                                               |
+| Modelos Pydantic v2 (`BaseModel`, `Field`, `EmailStr`) | `app/schemas/user_schema.py`                                                |
+| Enumeraciones                                          | `UserRole` (`admin`, `support`, `user`)                                     |
+| Dependency Injection (`Depends`)                       | `app/dependencies/user_dependencies.py`                                     |
+| Cabeceras HTTP (`Response`)                            | `X-App-Name`, `X-API-Version`, `Location`                                   |
+| Response Models                                        | `UserResponse`, `UserListResponse` (ocultan `password`)                     |
+| `model_dump()`                                         | Conversión de modelos en `app/routes/user_routes.py`                        |
 
 ---
 
@@ -62,14 +62,14 @@ device_systems_final/
 
 ## Endpoints principales
 
-| Método | Ruta | Descripción | Respuesta exitosa |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/users` | Lista y filtra usuarios por `role` o `is_active` | `200 OK` |
-| `GET` | `/users/{user_id}` | Consulta un usuario | `200 OK` |
-| `POST` | `/users` | Crea un usuario | `201 Created` |
-| `PUT` | `/users/{user_id}` | Reemplaza un usuario | `200 OK` |
-| `PATCH` | `/users/{user_id}` | Actualiza campos enviados | `200 OK` |
-| `DELETE` | `/users/{user_id}` | Elimina un usuario | `204 No Content` |
+| Método   | Ruta               | Descripción                                      | Respuesta exitosa |
+| :------- | :----------------- | :----------------------------------------------- | :---------------- |
+| `GET`    | `/users`           | Lista y filtra usuarios por `role` o `is_active` | `200 OK`          |
+| `GET`    | `/users/{user_id}` | Consulta un usuario                              | `200 OK`          |
+| `POST`   | `/users`           | Crea un usuario                                  | `201 Created`     |
+| `PUT`    | `/users/{user_id}` | Reemplaza un usuario                             | `200 OK`          |
+| `PATCH`  | `/users/{user_id}` | Actualiza campos enviados                        | `200 OK`          |
+| `DELETE` | `/users/{user_id}` | Elimina un usuario                               | `204 No Content`  |
 
 Los errores de usuario inexistente responden `404 Not Found`; los correos duplicados responden `409 Conflict`. Los esquemas inválidos son rechazados automáticamente con `422 Unprocessable Entity`.
 
