@@ -3,7 +3,7 @@ from typing import Annotated, List, Optional
 from fastapi import APIRouter, HTTPException, Path, Query, Response, status
 
 from app.dependencies.user_dependencies import ApiHeadersDependency, UserServiceDependency
-from app.schemas.user_schema import UserCreate, UserResponse, UserRole, UserUpdate
+from app.schemas.user_schema import UserCreate, UserReplace, UserResponse, UserRole, UserUpdate
 from app.services.user_service import DuplicateEmailError, UserNotFoundError
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -65,7 +65,7 @@ def replace_user(
     _headers: ApiHeadersDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
-    user_data: UserCreate,
+    user_data: UserReplace,
 ):
     try:
         return user_service.update_user(user_id, user_data.model_dump(mode="json"))
@@ -80,8 +80,15 @@ def update_user(
     user_id: UserId,
     user_data: UserUpdate,
 ):
+    update_data = user_data.model_dump(exclude_unset=True, mode="json")
+    if not update_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Debe enviar al menos un campo para actualizar.",
+        )
+
     try:
-        return user_service.update_user(user_id, user_data.model_dump(exclude_unset=True, mode="json"))
+        return user_service.update_user(user_id, update_data)
     except (UserNotFoundError, DuplicateEmailError) as error:
         raise_http_error(error)
 
