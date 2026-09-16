@@ -15,6 +15,13 @@ class UserCreate(BaseModel):
     is_active: bool = Field(default=True, description="Estado del usuario")
 
 
+class UserReplace(BaseModel):
+    name: str = Field(..., min_length=3, description="Nombre del usuario")
+    email: EmailStr = Field(..., description="Correo electrónico válido")
+    role: UserRole = Field(..., description="Rol del usuario")
+    is_active: bool = Field(..., description="Estado del usuario")
+
+
 class UserUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=3, description="Nombre del usuario")
     email: Optional[EmailStr] = Field(None, description="Correo electrónico válido")
