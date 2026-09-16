@@ -2,7 +2,7 @@
 
 API REST desarrollada con **FastAPI** para la gestión del recurso **usuarios** dentro del sistema `device_systems`.
 
-Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV07 – Fundamentos de FastAPI: API REST para Gestión de Usuarios**.
+Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV08 – FastAPI Intermedio**.
 
 ---
 
@@ -13,10 +13,12 @@ Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV07 –
 - Listar usuarios, con filtros por **rol**, **estado activo/inactivo** y **búsqueda por nombre**, además de **paginación** (`skip`, `limit`).
 - Consultar un usuario específico por su **ID** (path parameter).
 - **Registrar** un nuevo usuario, validando los datos con **Pydantic v2** y evitando **correos duplicados**.
-- **Actualizar parcialmente** un usuario (`PATCH`).
-- **Eliminar** un usuario (`DELETE`).
+- **Actualizar** un usuario completamente (`PUT`) o parcialmente (`PATCH`).
+- **Eliminar** un usuario (`DELETE`) con respuesta `204 No Content`.
+- Reutilizar la lógica de negocio mediante **Dependency Injection** con `Depends()`.
+- Responder con errores HTTP consistentes (`404` y `409`) y documentación OpenAPI.
 
-El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semilla"), ya que el objetivo de la actividad es afianzar los fundamentos de FastAPI (no la persistencia en base de datos). La estructura del código aísla el "almacenamiento" (`app/database.py`) de las rutas, de modo que resulta sencillo reemplazarlo por una base de datos relacional o no relacional más adelante.
+El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semilla"), ya que el objetivo de la actividad es afianzar los fundamentos de FastAPI (no la persistencia en base de datos). La estructura separa datos, servicios, dependencias, esquemas y rutas, de modo que resulta sencillo reemplazar el almacenamiento por una base de datos más adelante.
 
 ### Conceptos de FastAPI aplicados
 
@@ -24,15 +26,15 @@ El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semill
 | :----------------------------------------------------- | :--------------------------------------------------------------------------------- |
 | `FastAPI()` + Uvicorn                                  | `app/main.py`                                                                      |
 | Documentación automática                               | `/docs` (Swagger UI) y `/redoc` (ReDoc)                                            |
-| Métodos `GET`, `POST`, `PATCH`, `DELETE`               | `app/routes/user_routes.py`                                                        |
+| Métodos `GET`, `POST`, `PUT`, `PATCH`, `DELETE`        | `app/routes/user_routes.py`                                                        |
 | Path Parameters                                        | `GET /users/{user_id}`, `PATCH /users/{user_id}`, `DELETE /users/{user_id}`        |
 | Query Parameters                                       | `GET /users?role=&is_active=&search=&skip=&limit=`                                 |
 | Modelos Pydantic v2 (`BaseModel`, `Field`, `EmailStr`) | `app/schemas/user_schema.py`                                                       |
 | Enumeraciones                                          | `UserRole` (`admin`, `support`, `user`)                                            |
-| `field_validator` (validaciones personalizadas)        | Validación de `name` y `password`                                                  |
+| Dependency Injection (`Depends`)                       | `app/dependencies/user_dependencies.py`                                            |
 | Cabeceras HTTP (`Header`, `Response`)                  | `X-App-Name`, `X-API-Version`, `X-Total-Count`, `Location`, `X-Received-Client-Id` |
 | Response Models                                        | `UserResponse`, `UserListResponse` (ocultan `password`)                            |
-| `model_dump()`                                         | Conversión de modelos en `app/routes/user_routes.py` y `app/database.py`           |
+| `model_dump()`                                         | Conversión de modelos en `app/routes/user_routes.py`                               |
 
 ---
 
@@ -42,9 +44,14 @@ El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semill
 device_systems_final/
 │── app/
 │   │── main.py                # Punto de entrada, cabeceras globales
-│   │── database.py            # Base de datos en memoria
+│   │── data/
+│   │   └── users_db.py        # Base de datos en memoria
 │   │── schemas/
 │   │   └── user_schema.py     # Modelos Pydantic (entrada y salida)
+│   │── services/
+│   │   └── user_service.py    # Lógica de negocio
+│   │── dependencies/
+│   │   └── user_dependencies.py # Dependencias con Depends()
 │   └── routes/
 │       └── user_routes.py     # Endpoints del recurso usuarios
 │── images/                    # Capturas de pantalla para la evidencia
@@ -54,6 +61,28 @@ device_systems_final/
 │── README.md
 └── .gitignore
 ```
+
+## Endpoints principales
+
+| Método | Ruta | Descripción | Respuesta exitosa |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/users` | Lista y filtra usuarios por `role` o `is_active` | `200 OK` |
+| `GET` | `/users/{user_id}` | Consulta un usuario | `200 OK` |
+| `POST` | `/users` | Crea un usuario | `201 Created` |
+| `PUT` | `/users/{user_id}` | Reemplaza un usuario | `200 OK` |
+| `PATCH` | `/users/{user_id}` | Actualiza campos enviados | `200 OK` |
+| `DELETE` | `/users/{user_id}` | Elimina un usuario | `204 No Content` |
+
+Los errores de usuario inexistente responden `404 Not Found`; los correos duplicados responden `409 Conflict`. Los esquemas inválidos son rechazados automáticamente con `422 Unprocessable Entity`.
+
+## Ejecución
+
+```bash
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+La documentación interactiva está disponible en `http://127.0.0.1:8000/docs` y el esquema OpenAPI en `http://127.0.0.1:8000/openapi.json`.
 
 ## Evidencias (capturas de pantalla)
 
