@@ -1,71 +1,99 @@
-from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Status, Response, Query, Path
-from app.schemas.user_schema import UserCreate, UserResponse, UserRole
+from typing import Annotated, List, Optional
+
+from fastapi import APIRouter, HTTPException, Path, Query, Response, status
+
+from app.dependencies.user_dependencies import ApiHeadersDependency, UserServiceDependency
+from app.schemas.user_schema import UserCreate, UserResponse, UserRole, UserUpdate
+from app.services.user_service import DuplicateEmailError, UserNotFoundError
 
 router = APIRouter(prefix="/users", tags=["Users"])
+UserId = Annotated[int, Path(..., ge=1, description="ID del usuario")]
 
-# Base de datos simulada en memoria
-db_users: List[dict] = [
-    {"id": 1, "name": "Carlos Gómez", "email": "carlos@example.com", "role": "admin", "is_active": True},
-    {"id": 2, "name": "Ana López", "email": "ana@example.com", "role": "support", "is_active": True},
-    {"id": 3, "name": "Beatriz Peña", "email": "beatriz@example.com", "role": "user", "is_active": False},
-]
 
-# Función auxiliar para agregar cabeceras personalizadas requeridas por la guía
-def set_custom_headers(response: Response):
-    response.headers["X-App-Name"] = "device_systems"
-    response.headers["X-API-Version"] = "1.0"
+def raise_http_error(error: Exception) -> None:
+    if isinstance(error, UserNotFoundError):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Usuario con ID {error.args[0]} no encontrado",
+        )
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail="El correo electrónico ya se encuentra registrado.",
+    )
 
-@router.get("", response_model=List[UserResponse])
+
+@router.get("", response_model=List[UserResponse], summary="Listar usuarios")
 def get_users(
-    response: Response,
-    role: Optional[UserRole] = Query(None, description="Filtrar por rol de usuario"),
-    is_active: Optional[bool] = Query(None, description="Filtrar por estado activo/inactivo")
+    _headers: ApiHeadersDependency,
+    user_service: UserServiceDependency,
+    role: Optional[UserRole] = Query(None, description="Filtrar por rol"),
+    is_active: Optional[bool] = Query(None, description="Filtrar por estado"),
 ):
-    set_custom_headers(response)
-    filtered = db_users
+    return user_service.list_users(role=role.value if role else None, is_active=is_active)
 
-    if role is not None:
-        filtered = [u for u in filtered if u["role"] == role.value]
-    if is_active is not None:
-        filtered = [u for u in filtered if u["is_active"] == is_active]
 
-    return filtered
+@router.get("/{user_id}", response_model=UserResponse, summary="Consultar un usuario")
+def get_user_by_id(_headers: ApiHeadersDependency, user_service: UserServiceDependency, user_id: UserId):
+    try:
+        return user_service.get_user(user_id)
+    except UserNotFoundError as error:
+        raise_http_error(error)
 
-@router.get("/{user_id}", response_model=UserResponse)
-def get_user_by_id(
+
+@router.post(
+    "",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear un usuario",
+)
+def create_user(
+    _headers: ApiHeadersDependency,
+    user_service: UserServiceDependency,
+    user_data: UserCreate,
     response: Response,
-    user_id: int = Path(..., ge=1, description="ID del usuario a buscar")
 ):
-    set_custom_headers(response)
-    user = next((u for u in db_users if u["id"] == user_id), None)
-    
-    if not user:
-        raise HTTPException(
-            status_code=Status.HTTP_404_NOT_FOUND,
-            detail=f"Usuario con ID {user_id} no encontrado"
-        )
-    return user
+    try:
+        created_user = user_service.create_user(user_data.model_dump(mode="json"))
+        response.headers["Location"] = f"/users/{created_user['id']}"
+        return created_user
+    except DuplicateEmailError as error:
+        raise_http_error(error)
 
-@router.post("", response_model=UserResponse, status_code=Status.HTTP_201_CREATED)
-def create_user(user_data: UserCreate, response: Response):
-    set_custom_headers(response)
-    
-    # Validar correo duplicado
-    if any(u["email"] == user_data.email for u in db_users):
-        raise HTTPException(
-            status_code=Status.HTTP_400_BAD_REQUEST,
-            detail="El correo electrónico ya se encuentra registrado."
-        )
 
-    new_id = max([u["id"] for u in db_users], default=0) + 1
-    new_user = {
-        "id": new_id,
-        "name": user_data.name,
-        "email": user_data.email,
-        "role": user_data.role.value,
-        "is_active": user_data.is_active
-    }
-    
-    db_users.append(new_user)
-    return new_user
+@router.put("/{user_id}", response_model=UserResponse, summary="Reemplazar un usuario")
+def replace_user(
+    _headers: ApiHeadersDependency,
+    user_service: UserServiceDependency,
+    user_id: UserId,
+    user_data: UserCreate,
+):
+    try:
+        return user_service.update_user(user_id, user_data.model_dump(mode="json"))
+    except (UserNotFoundError, DuplicateEmailError) as error:
+        raise_http_error(error)
+
+
+@router.patch("/{user_id}", response_model=UserResponse, summary="Actualizar parcialmente un usuario")
+def update_user(
+    _headers: ApiHeadersDependency,
+    user_service: UserServiceDependency,
+    user_id: UserId,
+    user_data: UserUpdate,
+):
+    try:
+        return user_service.update_user(user_id, user_data.model_dump(exclude_unset=True, mode="json"))
+    except (UserNotFoundError, DuplicateEmailError) as error:
+        raise_http_error(error)
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar un usuario")
+def delete_user(
+    _headers: ApiHeadersDependency,
+    user_service: UserServiceDependency,
+    user_id: UserId,
+):
+    try:
+        user_service.delete_user(user_id)
+    except UserNotFoundError as error:
+        raise_http_error(error)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
