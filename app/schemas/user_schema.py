@@ -14,6 +14,13 @@ class UserCreate(BaseModel):
     role: UserRole = Field(..., description="Rol del usuario: admin, support o user")
     is_active: bool = Field(default=True, description="Estado del usuario")
 
+
+class UserUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=3, description="Nombre del usuario")
+    email: Optional[EmailStr] = Field(None, description="Correo electrónico válido")
+    role: Optional[UserRole] = Field(None, description="Rol del usuario")
+    is_active: Optional[bool] = Field(None, description="Estado del usuario")
+
 # Esquema para la respuesta HTTP (Salida)
 class UserResponse(BaseModel):
     id: int
