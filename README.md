@@ -102,11 +102,11 @@ Respuesta `201 Created`:
 
 ```json
 {
-	"id": 4,
-	"name": "Laura Martínez",
-	"email": "laura@example.com",
-	"role": "support",
-	"is_active": true
+  "id": 4,
+  "name": "Laura Martínez",
+  "email": "laura@example.com",
+  "role": "support",
+  "is_active": true
 }
 ```
 
@@ -125,11 +125,11 @@ Respuesta `200 OK`:
 
 ```json
 {
-	"id": 2,
-	"name": "Ana López",
-	"email": "ana@example.com",
-	"role": "admin",
-	"is_active": true
+  "id": 2,
+  "name": "Ana López",
+  "email": "ana@example.com",
+  "role": "admin",
+  "is_active": true
 }
 ```
 
@@ -137,24 +137,24 @@ Respuesta `200 OK`:
 
 ```json
 {
-	"detail": "Usuario no encontrado"
+  "detail": "Usuario no encontrado"
 }
 ```
 
 ## Códigos de estado HTTP
 
-| Situación | Código |
-| :--- | :--- |
-| Listar usuarios | `200 OK` |
-| Consultar usuario | `200 OK` |
-| Crear usuario | `201 Created` |
-| Actualizar completamente | `200 OK` |
-| Actualizar parcialmente | `200 OK` |
-| Eliminar usuario | `204 No Content` |
-| Correo duplicado | `400 Bad Request` |
-| PATCH sin campos | `400 Bad Request` |
-| Usuario inexistente | `404 Not Found` |
-| Datos o rol inválidos | `422 Unprocessable Entity` |
+| Situación                | Código                     |
+| :----------------------- | :------------------------- |
+| Listar usuarios          | `200 OK`                   |
+| Consultar usuario        | `200 OK`                   |
+| Crear usuario            | `201 Created`              |
+| Actualizar completamente | `200 OK`                   |
+| Actualizar parcialmente  | `200 OK`                   |
+| Eliminar usuario         | `204 No Content`           |
+| Correo duplicado         | `400 Bad Request`          |
+| PATCH sin campos         | `400 Bad Request`          |
+| Usuario inexistente      | `404 Not Found`            |
+| Datos o rol inválidos    | `422 Unprocessable Entity` |
 
 ## Fase 9: pruebas funcionales
 
@@ -167,20 +167,20 @@ La API puede probarse desde Swagger UI (`/docs`), ReDoc (`/redoc`) o Postman/Thu
 
 ### Casos funcionales mínimos
 
-| Caso | Solicitud | Resultado esperado |
-| :--- | :--- | :--- |
-| Listar usuarios | `GET /users` | `200` |
-| Consultar usuario | `GET /users/1` | `200` |
-| Crear usuario | `POST /users` | `201` |
-| Reemplazar usuario | `PUT /users/1` | `200` |
-| Actualizar parcialmente | `PATCH /users/1` | `200` |
-| Eliminar usuario | `DELETE /users/3` | `204` |
-| Usuario inexistente | `GET /users/999` | `404` |
-| Correo repetido | `POST /users` con correo existente | `400` |
-| Datos inválidos | `POST /users` con rol no permitido | `422` |
-| Actualizar inexistente | `PATCH /users/999` | `404` |
-| PATCH vacío | `PATCH /users/1` con `{}` | `400` |
-| Eliminar inexistente | `DELETE /users/999` | `404` |
+| Caso                    | Solicitud                          | Resultado esperado |
+| :---------------------- | :--------------------------------- | :----------------- |
+| Listar usuarios         | `GET /users`                       | `200`              |
+| Consultar usuario       | `GET /users/1`                     | `200`              |
+| Crear usuario           | `POST /users`                      | `201`              |
+| Reemplazar usuario      | `PUT /users/1`                     | `200`              |
+| Actualizar parcialmente | `PATCH /users/1`                   | `200`              |
+| Eliminar usuario        | `DELETE /users/3`                  | `204`              |
+| Usuario inexistente     | `GET /users/999`                   | `404`              |
+| Correo repetido         | `POST /users` con correo existente | `400`              |
+| Datos inválidos         | `POST /users` con rol no permitido | `422`              |
+| Actualizar inexistente  | `PATCH /users/999`                 | `404`              |
+| PATCH vacío             | `PATCH /users/1` con `{}`          | `400`              |
+| Eliminar inexistente    | `DELETE /users/999`                | `404`              |
 
 ## Dependency Injection y manejo de errores
 
@@ -205,25 +205,32 @@ Adjuntar aquí las capturas tomadas durante las pruebas. Se dejan los espacios p
 
 > **Pendiente:** adjuntar captura general de Swagger UI.
 
-<!-- ![Swagger UI](docs/images/swagger_ui.png) -->
+<!-- ![Swagger UI](docs/images/EV08/swagger_ui.png) -->
 
 ### ReDoc (`/redoc`)
 
 > **Pendiente:** adjuntar captura general de ReDoc.
 
-<!-- ![ReDoc](docs/images/redoc.png) -->
+<!-- ![ReDoc](docs/images/EV08/redoc.png) -->
 
 ### Evidencia de endpoints
 
 > **Pendiente:** adjuntar capturas de `GET`, `POST`, `PUT`, `PATCH` y `DELETE`.
 
-<!-- ![Pruebas CRUD](docs/images/pruebas_crud.png) -->
+<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_get_200.png) -->
+<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_post_201.png) -->
+<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_put_200.png) -->
+<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_patch_200.png) -->
+<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_delete_204.png) -->
 
 ### Evidencia de errores
 
 > **Pendiente:** adjuntar capturas de `404`, correo duplicado `400`, datos inválidos `422` y PATCH vacío `400`.
 
-<!-- ![Errores controlados](docs/images/errores_controlados.png) -->
+<!-- ![Errores controlados](docs/images/EV08/error_404.png) -->
+<!-- ![Errores controlados](docs/images/EV08/error_400_duplicate.png) -->
+<!-- ![Errores controlados](docs/images/EV08/error_422.png) -->
+<!-- ![Errores controlados](docs/images/EV08/error_400_empty_patch.png) -->
 
 ## Reflexión sobre el uso de FastAPI para construir APIs REST
 
