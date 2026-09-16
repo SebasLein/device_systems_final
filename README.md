@@ -1,14 +1,14 @@
-# device_systems_final
+# device_systems
 
-API REST desarrollada con **FastAPI** para la gestión del recurso **usuarios** dentro del sistema `device_systems`.
+API REST desarrollada con **FastAPI** para gestionar usuarios del sistema `device_systems`.
 
 Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV08 – FastAPI Intermedio**.
 
 ---
 
-## Descripción de la aplicación
+## Descripción
 
-`device_systems_final` es un backend construido con FastAPI que expone una API REST para administrar los usuarios del sistema. Permite:
+`device_systems` es un backend construido con FastAPI que expone un CRUD completo para el recurso `users`. La API permite:
 
 - Listar usuarios, con filtros por **rol** y **estado activo/inactivo**.
 - Consultar un usuario específico por su **ID** (path parameter).
@@ -17,6 +17,14 @@ Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV08 –
 - **Eliminar** un usuario (`DELETE`) con respuesta `204 No Content`.
 - Reutilizar la lógica de negocio mediante **Dependency Injection** con `Depends()`.
 - Responder con errores HTTP consistentes (`400`, `404` y `422`) y documentación OpenAPI.
+
+## Tecnologías utilizadas
+
+- Python 3.10 o superior
+- FastAPI
+- Pydantic v2
+- Uvicorn
+- Almacenamiento temporal en memoria
 
 El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semilla"), ya que el objetivo de la actividad es afianzar los fundamentos de FastAPI (no la persistencia en base de datos). La estructura separa datos, servicios, dependencias, esquemas y rutas, de modo que resulta sencillo reemplazar el almacenamiento por una base de datos más adelante.
 
@@ -34,7 +42,7 @@ El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semill
 | Dependency Injection (`Depends`)                       | `app/dependencies/user_dependencies.py`                                     |
 | Cabeceras HTTP (`Response`)                            | `X-App-Name`, `X-API-Version`, `Location`                                   |
 | Dependencias reutilizables (`Depends`)                 | `get_user_service`, `get_user_or_404`, `set_api_headers`                    |
-| Response Models                                        | `UserResponse`, `UserListResponse` (ocultan `password`)                     |
+| Response Models                                        | `UserResponse`                                                              |
 | `model_dump()`                                         | Conversión de modelos en `app/routes/user_routes.py`                        |
 
 ---
@@ -74,6 +82,112 @@ device_systems_final/
 
 Los errores de usuario inexistente responden `404 Not Found`; los correos duplicados responden `400 Bad Request`; los roles no permitidos y demás esquemas inválidos son rechazados automáticamente con `422 Unprocessable Entity`. Un PATCH sin campos devuelve `400 Bad Request`.
 
+## Ejemplos de peticiones y respuestas
+
+### Crear usuario
+
+```http
+POST /users
+Content-Type: application/json
+
+{
+	"name": "Laura Martínez",
+	"email": "laura@example.com",
+	"role": "support",
+	"is_active": true
+}
+```
+
+Respuesta `201 Created`:
+
+```json
+{
+	"id": 4,
+	"name": "Laura Martínez",
+	"email": "laura@example.com",
+	"role": "support",
+	"is_active": true
+}
+```
+
+### Actualización parcial
+
+```http
+PATCH /users/2
+Content-Type: application/json
+
+{
+	"role": "admin"
+}
+```
+
+Respuesta `200 OK`:
+
+```json
+{
+	"id": 2,
+	"name": "Ana López",
+	"email": "ana@example.com",
+	"role": "admin",
+	"is_active": true
+}
+```
+
+### Error controlado
+
+```json
+{
+	"detail": "Usuario no encontrado"
+}
+```
+
+## Códigos de estado HTTP
+
+| Situación | Código |
+| :--- | :--- |
+| Listar usuarios | `200 OK` |
+| Consultar usuario | `200 OK` |
+| Crear usuario | `201 Created` |
+| Actualizar completamente | `200 OK` |
+| Actualizar parcialmente | `200 OK` |
+| Eliminar usuario | `204 No Content` |
+| Correo duplicado | `400 Bad Request` |
+| PATCH sin campos | `400 Bad Request` |
+| Usuario inexistente | `404 Not Found` |
+| Datos o rol inválidos | `422 Unprocessable Entity` |
+
+## Fase 9: pruebas funcionales
+
+La API puede probarse desde Swagger UI (`/docs`), ReDoc (`/redoc`) o Postman/Thunder Client.
+
+1. Ejecutar el servidor con `uvicorn app.main:app --reload`.
+2. Abrir `http://127.0.0.1:8000/docs` y ejecutar cada operación del grupo `Users`.
+3. Abrir `http://127.0.0.1:8000/redoc` para revisar la documentación generada.
+4. Repetir las solicitudes desde Postman o Thunder Client usando la base `http://127.0.0.1:8000`.
+
+### Casos funcionales mínimos
+
+| Caso | Solicitud | Resultado esperado |
+| :--- | :--- | :--- |
+| Listar usuarios | `GET /users` | `200` |
+| Consultar usuario | `GET /users/1` | `200` |
+| Crear usuario | `POST /users` | `201` |
+| Reemplazar usuario | `PUT /users/1` | `200` |
+| Actualizar parcialmente | `PATCH /users/1` | `200` |
+| Eliminar usuario | `DELETE /users/3` | `204` |
+| Usuario inexistente | `GET /users/999` | `404` |
+| Correo repetido | `POST /users` con correo existente | `400` |
+| Datos inválidos | `POST /users` con rol no permitido | `422` |
+| Actualizar inexistente | `PATCH /users/999` | `404` |
+| PATCH vacío | `PATCH /users/1` con `{}` | `400` |
+| Eliminar inexistente | `DELETE /users/999` | `404` |
+
+## Dependency Injection y manejo de errores
+
+FastAPI inyecta `UserService` mediante `Depends(get_user_service)`. También se reutiliza `get_user_or_404` como dependencia para las rutas que trabajan con un ID; esta dependencia obtiene el usuario y lanza `HTTPException(404)` si no existe. `set_api_headers` agrega las cabeceras comunes de la API.
+
+Las rutas convierten los errores de negocio en respuestas HTTP claras: `DuplicateEmailError` se transforma en `400`, `UserNotFoundError` en `404` y los modelos Pydantic se encargan de validar nombres, correos, roles y tipos, devolviendo `422` cuando los datos no cumplen el esquema.
+
 ## Ejecución
 
 ```bash
@@ -83,37 +197,33 @@ uvicorn app.main:app --reload
 
 La documentación interactiva está disponible en `http://127.0.0.1:8000/docs` y el esquema OpenAPI en `http://127.0.0.1:8000/openapi.json`.
 
-## Evidencias (capturas de pantalla)
+## Evidencias y capturas de pantalla
 
-![Terminal Corriendo](docs/images/terminal_corriendo.png)
+Adjuntar aquí las capturas tomadas durante las pruebas. Se dejan los espacios preparados para completar la evidencia:
 
-![Navegador Funcionando](docs/images/navegador_funcionando.png)
+### Swagger UI (`/docs`)
 
-### Swagger UI – Vista general de la documentación
+> **Pendiente:** adjuntar captura general de Swagger UI.
 
-![Swagger UI](docs/images/swagger_funcionando.png)
+<!-- ![Swagger UI](docs/images/swagger_ui.png) -->
 
-### Evidencia GET /users
+### ReDoc (`/redoc`)
 
-![GET /users](docs/images/get_funcionando.png)
+> **Pendiente:** adjuntar captura general de ReDoc.
 
-### Evidencia GET /users/{user_id}
+<!-- ![ReDoc](docs/images/redoc.png) -->
 
-![GET /users/{user_id}](docs/images/get_user_1.png)
+### Evidencia de endpoints
 
-### Evidencia POST /users
+> **Pendiente:** adjuntar capturas de `GET`, `POST`, `PUT`, `PATCH` y `DELETE`.
 
-![POST /users](docs/images/post_users.png)
+<!-- ![Pruebas CRUD](docs/images/pruebas_crud.png) -->
 
-### Evidencia de validaciones y errores
+### Evidencia de errores
 
-![Errores de validación](docs/images/error_409.png)
+> **Pendiente:** adjuntar capturas de `404`, correo duplicado `400`, datos inválidos `422` y PATCH vacío `400`.
 
-![Errores de validación](docs/images/error_422.png)
-
-### Evidencia de cabeceras HTTP
-
-![Cabeceras HTTP](docs/images/headers_users1.png)
+<!-- ![Errores controlados](docs/images/errores_controlados.png) -->
 
 ## Reflexión sobre el uso de FastAPI para construir APIs REST
 
@@ -125,4 +235,4 @@ También entendí la importancia de utilizar `response_model`. Aunque durante el
 
 El uso de parámetros de ruta y de consulta hizo posible consultar un usuario específico y filtrar la lista de usuarios por rol o estado. Por otra parte, las cabeceras personalizadas permitieron identificar la aplicación y su versión en cada respuesta, lo cual sería útil en un proyecto real para facilitar el mantenimiento y la comunicación entre servicios.
 
-Finalmente, las pruebas realizadas con Swagger UI y solicitudes HTTP permitieron verificar los casos exitosos y los errores de validación. Considero que FastAPI es una herramienta adecuada para construir APIs REST porque combina una sintaxis clara, validación automática, documentación integrada y facilidad para organizar el proyecto.
+Finalmente, las pruebas realizadas con Swagger UI, ReDoc y solicitudes HTTP permitieron verificar los casos exitosos y los errores de validación. La evolución por fases permitió pasar de endpoints básicos a un CRUD completo, con validación, manejo de excepciones, inyección de dependencias y documentación automática. FastAPI resulta adecuada para este proyecto porque combina una sintaxis clara, validación automática, documentación integrada y facilidad para organizar el código.
