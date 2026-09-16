@@ -1,16 +1,34 @@
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException, Path, status
 
-from app.services.user_service import UserService
+from app.data.users_db import UserRecord
+from app.services.user_service import UserNotFoundError, UserService
 
 
 def get_user_service() -> UserService:
     return UserService()
 
 
-from fastapi import Depends, Response
 UserServiceDependency = Annotated[UserService, Depends(get_user_service)]
+
+def get_user_or_404(
+    user_id: int = Path(..., ge=1, description="ID del usuario"),
+    user_service: UserService = Depends(get_user_service),
+) -> UserRecord:
+    try:
+        return user_service.get_user(user_id)
+    except UserNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario no encontrado",
+        ) from error
+
+
+UserByIdDependency = Annotated[UserRecord, Depends(get_user_or_404)]
+
+
+from fastapi import Response
 
 
 def set_api_headers(response: Response) -> None:

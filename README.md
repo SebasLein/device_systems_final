@@ -16,7 +16,7 @@ Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV08 –
 - **Actualizar** un usuario completamente (`PUT`) o parcialmente (`PATCH`).
 - **Eliminar** un usuario (`DELETE`) con respuesta `204 No Content`.
 - Reutilizar la lógica de negocio mediante **Dependency Injection** con `Depends()`.
-- Responder con errores HTTP consistentes (`404` y `409`) y documentación OpenAPI.
+- Responder con errores HTTP consistentes (`400`, `404` y `422`) y documentación OpenAPI.
 
 El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semilla"), ya que el objetivo de la actividad es afianzar los fundamentos de FastAPI (no la persistencia en base de datos). La estructura separa datos, servicios, dependencias, esquemas y rutas, de modo que resulta sencillo reemplazar el almacenamiento por una base de datos más adelante.
 
@@ -33,6 +33,7 @@ El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semill
 | Enumeraciones                                          | `UserRole` (`admin`, `support`, `user`)                                     |
 | Dependency Injection (`Depends`)                       | `app/dependencies/user_dependencies.py`                                     |
 | Cabeceras HTTP (`Response`)                            | `X-App-Name`, `X-API-Version`, `Location`                                   |
+| Dependencias reutilizables (`Depends`)                 | `get_user_service`, `get_user_or_404`, `set_api_headers`                    |
 | Response Models                                        | `UserResponse`, `UserListResponse` (ocultan `password`)                     |
 | `model_dump()`                                         | Conversión de modelos en `app/routes/user_routes.py`                        |
 
@@ -71,7 +72,7 @@ device_systems_final/
 | `PATCH`  | `/users/{user_id}` | Actualiza campos enviados                        | `200 OK`          |
 | `DELETE` | `/users/{user_id}` | Elimina un usuario                               | `204 No Content`  |
 
-Los errores de usuario inexistente responden `404 Not Found`; los correos duplicados responden `409 Conflict`. Los esquemas inválidos son rechazados automáticamente con `422 Unprocessable Entity`.
+Los errores de usuario inexistente responden `404 Not Found`; los correos duplicados responden `400 Bad Request`; los roles no permitidos y demás esquemas inválidos son rechazados automáticamente con `422 Unprocessable Entity`. Un PATCH sin campos devuelve `400 Bad Request`.
 
 ## Ejecución
 
