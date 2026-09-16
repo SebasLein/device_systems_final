@@ -10,7 +10,7 @@ Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV08 –
 
 `device_systems_final` es un backend construido con FastAPI que expone una API REST para administrar los usuarios del sistema. Permite:
 
-- Listar usuarios, con filtros por **rol**, **estado activo/inactivo** y **búsqueda por nombre**, además de **paginación** (`skip`, `limit`).
+- Listar usuarios, con filtros por **rol** y **estado activo/inactivo**.
 - Consultar un usuario específico por su **ID** (path parameter).
 - **Registrar** un nuevo usuario, validando los datos con **Pydantic v2** y evitando **correos duplicados**.
 - **Actualizar** un usuario completamente (`PUT`) o parcialmente (`PATCH`).
@@ -28,11 +28,11 @@ El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semill
 | Documentación automática                               | `/docs` (Swagger UI) y `/redoc` (ReDoc)                                            |
 | Métodos `GET`, `POST`, `PUT`, `PATCH`, `DELETE`        | `app/routes/user_routes.py`                                                        |
 | Path Parameters                                        | `GET /users/{user_id}`, `PATCH /users/{user_id}`, `DELETE /users/{user_id}`        |
-| Query Parameters                                       | `GET /users?role=&is_active=&search=&skip=&limit=`                                 |
+| Query Parameters                                       | `GET /users?role=&is_active=`                                                       |
 | Modelos Pydantic v2 (`BaseModel`, `Field`, `EmailStr`) | `app/schemas/user_schema.py`                                                       |
 | Enumeraciones                                          | `UserRole` (`admin`, `support`, `user`)                                            |
 | Dependency Injection (`Depends`)                       | `app/dependencies/user_dependencies.py`                                            |
-| Cabeceras HTTP (`Header`, `Response`)                  | `X-App-Name`, `X-API-Version`, `X-Total-Count`, `Location`, `X-Received-Client-Id` |
+| Cabeceras HTTP (`Response`)                            | `X-App-Name`, `X-API-Version`, `Location`                                           |
 | Response Models                                        | `UserResponse`, `UserListResponse` (ocultan `password`)                            |
 | `model_dump()`                                         | Conversión de modelos en `app/routes/user_routes.py`                               |
 
@@ -55,8 +55,6 @@ device_systems_final/
 │   └── routes/
 │       └── user_routes.py     # Endpoints del recurso usuarios
 │── images/                    # Capturas de pantalla para la evidencia
-│── tests/
-│   └── test_users.py          # Pruebas automatizadas (pytest)
 │── requirements.txt
 │── README.md
 └── .gitignore
@@ -126,4 +124,4 @@ También entendí la importancia de utilizar `response_model`. Aunque durante el
 
 El uso de parámetros de ruta y de consulta hizo posible consultar un usuario específico y filtrar la lista de usuarios por rol o estado. Por otra parte, las cabeceras personalizadas permitieron identificar la aplicación y su versión en cada respuesta, lo cual sería útil en un proyecto real para facilitar el mantenimiento y la comunicación entre servicios.
 
-Finalmente, las pruebas realizadas con Thunder Client, Swagger UI y pytest me permitieron verificar los casos exitosos y los errores de validación. Considero que FastAPI es una herramienta adecuada para construir APIs REST porque combina una sintaxis clara, validación automática, documentación integrada y facilidad para organizar el proyecto.
+Finalmente, las pruebas realizadas con Swagger UI y solicitudes HTTP permitieron verificar los casos exitosos y los errores de validación. Considero que FastAPI es una herramienta adecuada para construir APIs REST porque combina una sintaxis clara, validación automática, documentación integrada y facilidad para organizar el proyecto.
