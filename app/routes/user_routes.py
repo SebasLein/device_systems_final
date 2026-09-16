@@ -2,7 +2,11 @@ from typing import Annotated, List, Optional
 
 from fastapi import APIRouter, HTTPException, Path, Query, Response, status
 
-from app.dependencies.user_dependencies import ApiHeadersDependency, UserServiceDependency
+from app.dependencies.user_dependencies import (
+    ApiHeadersDependency,
+    UserByIdDependency,
+    UserServiceDependency,
+)
 from app.schemas.user_schema import UserCreate, UserReplace, UserResponse, UserRole, UserUpdate
 from app.services.user_service import DuplicateEmailError, UserNotFoundError
 
@@ -14,15 +18,21 @@ def raise_http_error(error: Exception) -> None:
     if isinstance(error, UserNotFoundError):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Usuario con ID {error.args[0]} no encontrado",
+            detail="Usuario no encontrado",
         )
     raise HTTPException(
-        status_code=status.HTTP_409_CONFLICT,
+        status_code=status.HTTP_400_BAD_REQUEST,
         detail="El correo electrónico ya se encuentra registrado.",
     )
 
 
-@router.get("", response_model=List[UserResponse], summary="Listar usuarios")
+@router.get(
+    "",
+    response_model=List[UserResponse],
+    summary="Listar usuarios",
+    description="Obtiene todos los usuarios y permite filtrarlos por rol o estado.",
+    response_description="Lista de usuarios registrados.",
+)
 def get_users(
     _headers: ApiHeadersDependency,
     user_service: UserServiceDependency,
@@ -32,12 +42,15 @@ def get_users(
     return user_service.list_users(role=role.value if role else None, is_active=is_active)
 
 
-@router.get("/{user_id}", response_model=UserResponse, summary="Consultar un usuario")
-def get_user_by_id(_headers: ApiHeadersDependency, user_service: UserServiceDependency, user_id: UserId):
-    try:
-        return user_service.get_user(user_id)
-    except UserNotFoundError as error:
-        raise_http_error(error)
+@router.get(
+    "/{user_id}",
+    response_model=UserResponse,
+    summary="Consultar un usuario",
+    description="Obtiene un usuario existente mediante su identificador.",
+    response_description="Datos del usuario consultado.",
+)
+def get_user_by_id(_headers: ApiHeadersDependency, user: UserByIdDependency):
+    return user
 
 
 @router.post(
@@ -45,6 +58,8 @@ def get_user_by_id(_headers: ApiHeadersDependency, user_service: UserServiceDepe
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Crear un usuario",
+    description="Registra un usuario nuevo validando sus datos y correo electrónico.",
+    response_description="Usuario creado correctamente.",
 )
 def create_user(
     _headers: ApiHeadersDependency,
@@ -60,12 +75,19 @@ def create_user(
         raise_http_error(error)
 
 
-@router.put("/{user_id}", response_model=UserResponse, summary="Reemplazar un usuario")
+@router.put(
+    "/{user_id}",
+    response_model=UserResponse,
+    summary="Reemplazar un usuario",
+    description="Reemplaza completamente la información de un usuario existente.",
+    response_description="Usuario reemplazado correctamente.",
+)
 def replace_user(
     _headers: ApiHeadersDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
     user_data: UserReplace,
+    _existing_user: UserByIdDependency,
 ):
     try:
         return user_service.update_user(user_id, user_data.model_dump(mode="json"))
@@ -73,12 +95,19 @@ def replace_user(
         raise_http_error(error)
 
 
-@router.patch("/{user_id}", response_model=UserResponse, summary="Actualizar parcialmente un usuario")
+@router.patch(
+    "/{user_id}",
+    response_model=UserResponse,
+    summary="Actualizar parcialmente un usuario",
+    description="Modifica únicamente los campos enviados para un usuario existente.",
+    response_description="Usuario actualizado parcialmente.",
+)
 def update_user(
     _headers: ApiHeadersDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
     user_data: UserUpdate,
+    _existing_user: UserByIdDependency,
 ):
     update_data = user_data.model_dump(exclude_unset=True, mode="json")
     if not update_data:
@@ -93,11 +122,18 @@ def update_user(
         raise_http_error(error)
 
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Eliminar un usuario")
+@router.delete(
+    "/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Eliminar un usuario",
+    description="Elimina un usuario existente mediante su identificador.",
+    response_description="Usuario eliminado correctamente; no se devuelve contenido.",
+)
 def delete_user(
     _headers: ApiHeadersDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
+    _existing_user: UserByIdDependency,
 ):
     try:
         user_service.delete_user(user_id)

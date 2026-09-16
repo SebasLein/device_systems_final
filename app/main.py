@@ -4,7 +4,11 @@ from app.routes import user_routes
 app = FastAPI(
     title="device_systems API",
     description="API REST para la gestión de usuarios del sistema device_systems",
-    version="2.0.0"
+    version="2.0.0",
+    contact={
+        "name": "Equipo device_systems",
+        "email": "soporte@device-systems.example",
+    },
 )
 
 app.include_router(user_routes.router)
