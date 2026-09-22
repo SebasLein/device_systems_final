@@ -1,5 +1,12 @@
 from fastapi import FastAPI
+
+from app.database.connection import Base, engine, seed_database
+from app.models.user_model import User
 from app.routes import user_routes
+
+
+Base.metadata.create_all(bind=engine)
+seed_database()
 
 app = FastAPI(
     title="device_systems API",

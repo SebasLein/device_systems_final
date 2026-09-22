@@ -2,7 +2,7 @@
 
 API REST desarrollada con **FastAPI** para gestionar usuarios del sistema `device_systems`.
 
-Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV08 – FastAPI Intermedio**.
+Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV09 – FastAPI con SQLAlchemy**.
 
 ---
 
@@ -24,9 +24,9 @@ Proyecto elaborado como evidencia de aprendizaje **GA1-220501096-01-AA1-EV08 –
 - FastAPI
 - Pydantic v2
 - Uvicorn
-- Almacenamiento temporal en memoria
+- SQLAlchemy 2 con SQLite
 
-El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semilla"), ya que el objetivo de la actividad es afianzar los fundamentos de FastAPI (no la persistencia en base de datos). La estructura separa datos, servicios, dependencias, esquemas y rutas, de modo que resulta sencillo reemplazar el almacenamiento por una base de datos más adelante.
+Los usuarios se almacenan de forma persistente en `app/device_systems.db`, una base SQLite creada automáticamente al iniciar la aplicación. El modelo SQLAlchemy aplica correo único y restringe los roles válidos; los schemas Pydantic validan los datos recibidos y serializan las respuestas.
 
 ### Conceptos de FastAPI aplicados
 
@@ -53,13 +53,16 @@ El proyecto utiliza almacenamiento **en memoria** (una lista de usuarios "semill
 device_systems_final/
 │── app/
 │   │── main.py                # Punto de entrada, cabeceras globales
-│   │── data/
-│   │   └── users_db.py        # Base de datos en memoria
+│   │── database/
+│   │   └── connection.py      # Motor, sesiones y creación de tablas
+│   │── models/
+│   │   └── user_model.py      # Modelo ORM User y constraints
 │   │── schemas/
 │   │   └── user_schema.py     # Modelos Pydantic (entrada y salida)
 │   │── services/
 │   │   └── user_service.py    # Lógica de negocio
 │   │── dependencies/
+│   │   ├── database_dependency.py # Sesión SQLAlchemy por request
 │   │   └── user_dependencies.py # Dependencias con Depends()
 │   └── routes/
 │       └── user_routes.py     # Endpoints del recurso usuarios
@@ -187,6 +190,10 @@ La API puede probarse desde Swagger UI (`/docs`), ReDoc (`/redoc`) o Postman/Thu
 FastAPI inyecta `UserService` mediante `Depends(get_user_service)`. También se reutiliza `get_user_or_404` como dependencia para las rutas que trabajan con un ID; esta dependencia obtiene el usuario y lanza `HTTPException(404)` si no existe. `set_api_headers` agrega las cabeceras comunes de la API.
 
 Las rutas convierten los errores de negocio en respuestas HTTP claras: `DuplicateEmailError` se transforma en `400`, `UserNotFoundError` en `404` y los modelos Pydantic se encargan de validar nombres, correos, roles y tipos, devolviendo `422` cuando los datos no cumplen el esquema.
+
+## Persistencia con SQLAlchemy
+
+`get_db` abre una sesión por solicitud y la cierra al finalizar. El servicio confirma las operaciones de creación, actualización y eliminación con `commit()` y actualiza las entidades con `refresh()`. La primera ejecución crea las tablas y carga tres usuarios iniciales en SQLite.
 
 ## Ejecución
 

@@ -69,7 +69,7 @@ def create_user(
 ):
     try:
         created_user = user_service.create_user(user_data.model_dump(mode="json"))
-        response.headers["Location"] = f"/users/{created_user['id']}"
+        response.headers["Location"] = f"/users/{created_user.id}"
         return created_user
     except DuplicateEmailError as error:
         raise_http_error(error)
