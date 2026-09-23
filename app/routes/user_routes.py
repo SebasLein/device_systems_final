@@ -32,6 +32,7 @@ def raise_http_error(error: Exception) -> None:
     summary="Listar usuarios",
     description="Obtiene todos los usuarios y permite filtrarlos por rol o estado.",
     response_description="Lista de usuarios registrados.",
+    responses={422: {"description": "Parámetros de consulta inválidos."}},
 )
 def get_users(
     _headers: ApiHeadersDependency,
@@ -59,6 +60,7 @@ def get_users(
     summary="Consultar un usuario",
     description="Obtiene un usuario existente mediante su identificador.",
     response_description="Datos del usuario consultado.",
+    responses={404: {"description": "Usuario no encontrado."}, 422: {"description": "ID inválido."}},
 )
 def get_user_by_id(_headers: ApiHeadersDependency, user: UserByIdDependency):
     return user
@@ -71,6 +73,7 @@ def get_user_by_id(_headers: ApiHeadersDependency, user: UserByIdDependency):
     summary="Crear un usuario",
     description="Registra un usuario nuevo validando sus datos y correo electrónico.",
     response_description="Usuario creado correctamente.",
+    responses={400: {"description": "Email duplicado."}, 422: {"description": "Datos inválidos."}},
 )
 def create_user(
     _headers: ApiHeadersDependency,
@@ -92,6 +95,11 @@ def create_user(
     summary="Reemplazar un usuario",
     description="Reemplaza completamente la información de un usuario existente.",
     response_description="Usuario reemplazado correctamente.",
+    responses={
+        400: {"description": "Email duplicado."},
+        404: {"description": "Usuario no encontrado."},
+        422: {"description": "Datos inválidos."},
+    },
 )
 def replace_user(
     _headers: ApiHeadersDependency,
@@ -112,6 +120,11 @@ def replace_user(
     summary="Actualizar parcialmente un usuario",
     description="Modifica únicamente los campos enviados para un usuario existente.",
     response_description="Usuario actualizado parcialmente.",
+    responses={
+        400: {"description": "Email duplicado o solicitud vacía."},
+        404: {"description": "Usuario no encontrado."},
+        422: {"description": "Datos inválidos."},
+    },
 )
 def update_user(
     _headers: ApiHeadersDependency,
@@ -139,6 +152,7 @@ def update_user(
     summary="Eliminar un usuario",
     description="Elimina un usuario existente mediante su identificador.",
     response_description="Usuario eliminado correctamente; no se devuelve contenido.",
+    responses={404: {"description": "Usuario no encontrado."}, 422: {"description": "ID inválido."}},
 )
 def delete_user(
     _headers: ApiHeadersDependency,

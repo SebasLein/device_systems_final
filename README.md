@@ -159,7 +159,7 @@ Respuesta `200 OK`:
 | Usuario inexistente      | `404 Not Found`            |
 | Datos o rol inválidos    | `422 Unprocessable Entity` |
 
-## Fase 9: pruebas funcionales
+## Fases 11 y 12: documentación y pruebas
 
 La API puede probarse desde Swagger UI (`/docs`), ReDoc (`/redoc`) o Postman/Thunder Client.
 
@@ -167,6 +167,16 @@ La API puede probarse desde Swagger UI (`/docs`), ReDoc (`/redoc`) o Postman/Thu
 2. Abrir `http://127.0.0.1:8000/docs` y ejecutar cada operación del grupo `Users`.
 3. Abrir `http://127.0.0.1:8000/redoc` para revisar la documentación generada.
 4. Repetir las solicitudes desde Postman o Thunder Client usando la base `http://127.0.0.1:8000`.
+
+### Documentación Swagger/OpenAPI
+
+FastAPI genera automáticamente la documentación a partir de las rutas, schemas Pydantic, modelos de respuesta, parámetros y códigos declarados:
+
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+- Esquema OpenAPI: `http://127.0.0.1:8000/openapi.json`
+
+En Swagger se deben verificar los endpoints de `users`, los schemas `UserCreate`, `UserUpdate`, `UserPatch` y `UserResponse`, los parámetros de ruta y consulta, las descripciones y las respuestas `200`, `201`, `204`, `400`, `404` y `422`.
 
 ### Casos funcionales mínimos
 
@@ -184,6 +194,22 @@ La API puede probarse desde Swagger UI (`/docs`), ReDoc (`/redoc`) o Postman/Thu
 | Actualizar inexistente  | `PATCH /users/999`                 | `404`              |
 | PATCH vacío             | `PATCH /users/1` con `{}`          | `400`              |
 | Eliminar inexistente    | `DELETE /users/999`                | `404`              |
+
+### Guía de pruebas funcionales
+
+| # | Prueba | Solicitud | Resultado esperado |
+| :-: | :--- | :--- | :--- |
+| 1 | Crear usuario válido | `POST /users` | `201 Created` |
+| 2 | Email repetido | `POST /users` con email existente | `400 Bad Request` |
+| 3 | Listar usuarios | `GET /users` | `200 OK` |
+| 4 | Consultar por ID | `GET /users/1` | `200 OK` |
+| 5 | Consultar inexistente | `GET /users/999` | `404 Not Found` |
+| 6 | Filtrar por rol | `GET /users?role=support` | `200 OK` |
+| 7 | Filtrar activos | `GET /users?is_active=true` | `200 OK` |
+| 8 | Actualizar completo | `PUT /users/1` | `200 OK` |
+| 9 | Actualizar parcialmente | `PATCH /users/1` | `200 OK` |
+| 10 | Eliminar usuario | `DELETE /users/{id}` | `204 No Content` |
+| 11 | Verificar eliminación | `GET /users/{id}` después de eliminar | `404 Not Found` |
 
 ## Dependency Injection y manejo de errores
 
@@ -206,38 +232,64 @@ La documentación interactiva está disponible en `http://127.0.0.1:8000/docs` y
 
 ## Evidencias y capturas de pantalla
 
-Adjuntar aquí las capturas tomadas durante las pruebas. Se dejan los espacios preparados para completar la evidencia:
+Adjuntar aquí las capturas tomadas durante las pruebas. Los siguientes espacios quedan preparados para completar la evidencia de EV09.
+
+### Estructura del proyecto
+
+> **Pendiente:** pegar captura de la estructura de carpetas y archivos.
+
+<!-- ![Estructura del proyecto](docs/images/EV09/estructura_proyecto.png) -->
+
+### Base de datos SQLite
+
+> **Pendiente:** pegar captura de `device_systems.db` y de la tabla `users`.
+
+<!-- ![Base de datos SQLite](docs/images/EV09/base_datos_users.png) -->
 
 ### Swagger UI (`/docs`)
 
-> **Pendiente:** adjuntar captura general de Swagger UI.
+> **Pendiente:** pegar captura general de Swagger UI con el grupo `Users` desplegado.
 
-<!-- ![Swagger UI](docs/images/EV08/swagger_ui.png) -->
+<!-- ![Swagger UI](docs/images/EV09/swagger_ui.png) -->
 
 ### ReDoc (`/redoc`)
 
-> **Pendiente:** adjuntar captura general de ReDoc.
+> **Pendiente:** pegar captura general de ReDoc.
 
-<!-- ![ReDoc](docs/images/EV08/redoc.png) -->
+<!-- ![ReDoc](docs/images/EV09/redoc.png) -->
 
 ### Evidencia de endpoints
 
-> **Pendiente:** adjuntar capturas de `GET`, `POST`, `PUT`, `PATCH` y `DELETE`.
+> **Pendiente:** pegar una captura por cada operación exitosa.
 
-<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_get_200.png) -->
-<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_post_201.png) -->
-<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_put_200.png) -->
-<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_patch_200.png) -->
-<!-- ![Pruebas CRUD](docs/images/EV08/thunderclient_delete_204.png) -->
+<!-- ![GET usuarios](docs/images/EV09/get_users_200.png) -->
+<!-- ![POST usuario](docs/images/EV09/post_user_201.png) -->
+<!-- ![PUT usuario](docs/images/EV09/put_user_200.png) -->
+<!-- ![PATCH usuario](docs/images/EV09/patch_user_200.png) -->
+<!-- ![DELETE usuario](docs/images/EV09/delete_user_204.png) -->
+
+### Evidencia de filtros y eliminación
+
+> **Pendiente:** pegar capturas de filtro por rol, filtro por estado y consulta posterior a DELETE con respuesta `404`.
+
+<!-- ![Filtro por rol](docs/images/EV09/filter_role_200.png) -->
+<!-- ![Filtro por estado](docs/images/EV09/filter_active_200.png) -->
+<!-- ![Usuario eliminado](docs/images/EV09/deleted_user_404.png) -->
 
 ### Evidencia de errores
 
-> **Pendiente:** adjuntar capturas de `404`, correo duplicado `400`, datos inválidos `422` y PATCH vacío `400`.
+> **Pendiente:** pegar capturas de `404`, correo duplicado `400`, datos inválidos `422` y PATCH vacío `400`.
 
-<!-- ![Errores controlados](docs/images/EV08/error_404.png) -->
-<!-- ![Errores controlados](docs/images/EV08/error_400_duplicate.png) -->
-<!-- ![Errores controlados](docs/images/EV08/error_422.png) -->
-<!-- ![Errores controlados](docs/images/EV08/error_400_empty_patch.png) -->
+<!-- ![Error 404](docs/images/EV09/error_404.png) -->
+<!-- ![Email duplicado](docs/images/EV09/error_400_duplicate.png) -->
+<!-- ![Datos inválidos](docs/images/EV09/error_422.png) -->
+<!-- ![PATCH vacío](docs/images/EV09/error_400_empty_patch.png) -->
+
+## Modelo SQLAlchemy y schemas Pydantic
+
+El modelo SQLAlchemy `User` representa la tabla `users` y define la persistencia: columnas, tipos, claves, restricciones y el valor por defecto de `created_at`. Se usa internamente con una sesión SQLAlchemy para consultar y modificar SQLite.
+
+Los schemas Pydantic (`UserCreate`, `UserUpdate`, `UserPatch` y `UserResponse`) representan el contrato de la API. Validan nombres, correos, roles y estados antes de llegar al servicio, y controlan los campos que se reciben o se exponen en cada respuesta. Separar ambas responsabilidades evita mezclar reglas HTTP con la estructura interna de la base de datos.
 
 ## Reflexión sobre el uso de FastAPI para construir APIs REST
 
