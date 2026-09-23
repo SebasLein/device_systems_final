@@ -7,7 +7,7 @@ from app.dependencies.user_dependencies import (
     UserByIdDependency,
     UserServiceDependency,
 )
-from app.schemas.user_schema import UserCreate, UserReplace, UserResponse, UserRole, UserUpdate
+from app.schemas.user_schema import UserCreate, UserPatch, UserResponse, UserRole, UserUpdate
 from app.services.user_service import DuplicateEmailError, UserNotFoundError
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -86,7 +86,7 @@ def replace_user(
     _headers: ApiHeadersDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
-    user_data: UserReplace,
+    user_data: UserUpdate,
     _existing_user: UserByIdDependency,
 ):
     try:
@@ -106,7 +106,7 @@ def update_user(
     _headers: ApiHeadersDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
-    user_data: UserUpdate,
+    user_data: UserPatch,
     _existing_user: UserByIdDependency,
 ):
     update_data = user_data.model_dump(exclude_unset=True, mode="json")

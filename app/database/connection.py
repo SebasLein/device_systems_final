@@ -1,11 +1,10 @@
 from collections.abc import Generator
-from pathlib import Path
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
-DATABASE_URL = f"sqlite:///{Path(__file__).resolve().parent.parent / 'device_systems.db'}"
+DATABASE_URL = "sqlite:///./device_systems.db"
 
 engine = create_engine(
     DATABASE_URL,
