@@ -36,7 +36,7 @@ Los usuarios se almacenan de forma persistente en `app/device_systems.db`, una b
 | Documentación automática                               | `/docs` (Swagger UI) y `/redoc` (ReDoc)                                     |
 | Métodos `GET`, `POST`, `PUT`, `PATCH`, `DELETE`        | `app/routes/user_routes.py`                                                 |
 | Path Parameters                                        | `GET /users/{user_id}`, `PATCH /users/{user_id}`, `DELETE /users/{user_id}` |
-| Query Parameters                                       | `GET /users?role=&is_active=`                                               |
+| Query Parameters                                       | `GET /users?role=&is_active=&email=&order_by=&descending=`                  |
 | Modelos Pydantic v2 (`BaseModel`, `Field`, `EmailStr`) | `app/schemas/user_schema.py`                                                |
 | Enumeraciones                                          | `UserRole` (`admin`, `support`, `user`)                                     |
 | Dependency Injection (`Depends`)                       | `app/dependencies/user_dependencies.py`                                     |
@@ -83,7 +83,7 @@ device_systems_final/
 | `PATCH`  | `/users/{user_id}` | Actualiza campos enviados                        | `200 OK`          |
 | `DELETE` | `/users/{user_id}` | Elimina un usuario                               | `204 No Content`  |
 
-Los errores de usuario inexistente responden `404 Not Found`; los correos duplicados responden `400 Bad Request`; los roles no permitidos y demás esquemas inválidos son rechazados automáticamente con `422 Unprocessable Entity`. Un PATCH sin campos devuelve `400 Bad Request`.
+Los errores de usuario inexistente responden `404 Not Found`; los correos duplicados responden `400 Bad Request`; los roles no permitidos y demás esquemas inválidos son rechazados automáticamente con `422 Unprocessable Entity`. Un PATCH sin campos devuelve `400 Bad Request`. La lista puede ordenarse por `id`, `name` o `created_at`, en orden ascendente o descendente.
 
 ## Ejemplos de peticiones y respuestas
 

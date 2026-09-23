@@ -1,4 +1,4 @@
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Path, Query, Response, status
 
@@ -38,8 +38,19 @@ def get_users(
     user_service: UserServiceDependency,
     role: Optional[UserRole] = Query(None, description="Filtrar por rol"),
     is_active: Optional[bool] = Query(None, description="Filtrar por estado"),
+    email: Optional[str] = Query(None, description="Buscar por correo electrónico"),
+    order_by: Literal["id", "name", "created_at"] = Query(
+        "id", description="Campo de ordenamiento"
+    ),
+    descending: bool = Query(False, description="Orden descendente"),
 ):
-    return user_service.list_users(role=role.value if role else None, is_active=is_active)
+    return user_service.list_users(
+        role=role.value if role else None,
+        is_active=is_active,
+        email=email,
+        order_by=order_by,
+        descending=descending,
+    )
 
 
 @router.get(
