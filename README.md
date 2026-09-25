@@ -483,54 +483,43 @@ Las siguientes secciones quedan preparadas para pegar las capturas tomadas desde
 
 #### Estructura del proyecto
 
-> **Pendiente:** pegar captura de la estructura de carpetas y archivos.
-
 <!-- ![Estructura del proyecto](docs/images/EV09/estructura_actualizada.png) -->
 
 #### Base de datos SQLite
-
-> **Pendiente:** pegar captura de `device_systems.db` y de la tabla `users`.
 
 <!-- ![Base de datos SQLite](docs/images/EV09/database.png) -->
 
 #### Swagger UI (`/docs`)
 
-> **Pendiente:** pegar captura general de Swagger UI con el grupo `Users` desplegado.
-
 <!-- ![Swagger UI](docs/images/EV09/swagger_ui.png) -->
 
 #### ReDoc (`/redoc`)
-
-> **Pendiente:** pegar captura general de ReDoc.
 
 <!-- ![ReDoc](docs/images/EV09/redoc_schemas.png) -->
 
 #### Evidencia de endpoints
 
-> **Pendiente:** pegar una captura por cada operación exitosa.
-
 <!-- ![GET usuarios](docs/images/EV09/get_lista.png) -->
 <!-- ![POST usuario](docs/images/EV09/post_crear_usuario.png) -->
 <!-- ![PUT usuario](docs/images/EV09/put_actualizacion.png) -->
 <!-- ![PATCH usuario](docs/images/EV09/patch_update.png) -->
-<!-- ![DELETE usuario](docs/images/EV09/delete_user_204.png) -->
+<!-- ![DELETE usuario](docs/images/EV09/delete.png) -->
 
 #### Evidencia de filtros y eliminación
 
 > **Pendiente:** pegar capturas de filtro por rol, filtro por estado y consulta posterior a DELETE con respuesta `404`.
 
-<!-- ![Filtro por rol](docs/images/EV09/filter_role_200.png) -->
-<!-- ![Filtro por estado](docs/images/EV09/filter_active_200.png) -->
-<!-- ![Usuario eliminado](docs/images/EV09/deleted_user_404.png) -->
+<!-- ![Filtro por rol](docs/images/EV09/filter_role.png) -->
+<!-- ![Filtro por estado](docs/images/EV09/filter_active.png) -->
+<!-- ![Usuario eliminado](docs/images/EV09/deleted_user.png) -->
 
 #### Evidencia de errores controlados
 
 > **Pendiente:** pegar capturas de `404`, correo duplicado `400`, datos inválidos `422` y PATCH vacío `400`.
 
-<!-- ![Error 404](docs/images/EV09/error_404.png) -->
-<!-- ![Email duplicado](docs/images/EV09/error_400_duplicate.png) -->
-<!-- ![Datos inválidos](docs/images/EV09/error_422.png) -->
-<!-- ![PATCH vacío](docs/images/EV09/error_400_empty_patch.png) -->
+<!-- ![Email duplicado](docs/images/EV09/duplicate.png) -->
+<!-- ![Datos inválidos](docs/images/EV09/invalid_data.png) -->
+<!-- ![PATCH vacío](docs/images/EV09/empty_patch.png) -->
 
 ### Reflexión EV09 sobre persistencia
 
