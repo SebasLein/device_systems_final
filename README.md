@@ -859,3 +859,7 @@ Swagger adjunta el JWT a las solicitudes protegidas; con un token válido, la op
 ### Reflexión sobre seguridad en APIs REST
 
 La seguridad de una API REST requiere controles complementarios: almacenar hashes en lugar de contraseñas, autenticar cada solicitud protegida, validar el estado y rol del usuario, limitar intentos repetidos y restringir los orígenes del navegador. JWT facilita transmitir identidad entre solicitudes, pero depende de una clave secreta fuerte, expiraciones razonables y transporte HTTPS. El middleware de tiempo e identificador mejora la observabilidad sin sustituir auditorías ni controles de acceso. La validación por capas y las respuestas genéricas de autenticación reducen filtraciones, mientras las pruebas negativas verifican que las rutas rechacen credenciales ausentes, inválidas o insuficientes.
+
+### Link de vídeo evidencia en YouTube
+
+https://youtu.be/19KnasfEnxU
