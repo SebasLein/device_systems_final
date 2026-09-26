@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.models.loan_model import Loan
 from app.models.user_model import User
 
 
@@ -13,6 +14,10 @@ class UserNotFoundError(Exception):
 
 class DuplicateEmailError(Exception):
     """Raised when an email is already assigned to another user."""
+
+
+class UserHasLoansError(Exception):
+    """Raised when a user with loan history is deleted."""
 
 
 class UserService:
@@ -95,5 +100,9 @@ class UserService:
 
     def delete_user(self, user_id: int) -> None:
         user = self.get_user(user_id)
+        if self.database.scalar(
+            select(Loan.id).where(Loan.user_id == user_id).limit(1)
+        ) is not None:
+            raise UserHasLoansError(user_id)
         self.database.delete(user)
         self.database.commit()

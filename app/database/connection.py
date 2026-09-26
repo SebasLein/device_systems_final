@@ -1,15 +1,23 @@
 from collections.abc import Generator
+import os
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 
-DATABASE_URL = "sqlite:///./device_systems.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./device_systems.db")
 
 engine = create_engine(
     DATABASE_URL,
     connect_args={"check_same_thread": False},
 )
+if DATABASE_URL.startswith("sqlite"):
+    @event.listens_for(engine, "connect")
+    def enable_sqlite_foreign_keys(connection, _record) -> None:
+        cursor = connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
 SessionLocal = sessionmaker(bind=engine, autocommit=False, autoflush=False)
 
 

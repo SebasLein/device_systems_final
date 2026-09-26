@@ -532,3 +532,180 @@ La persistencia transforma la API de un ejercicio temporal en un servicio capaz 
 - EV07 recuperada del commit `0d67f38`.
 - EV08 recuperada del commit `1e61c0d`.
 - EV09 integrada desde los commits `e8dd49c`, `709e203`, `aef5321` y `34ff36f`.
+
+## Evidencia EV10: GA1-220501096-01-AA1-EV10
+
+**GA1-220501096-01-AA1-EV10 – FastAPI Avanzado: Migraciones con Alembic, Asociaciones de Modelos y Consultas con Joins en `device_systems`**
+
+### Descripción
+
+EV10 amplía la API persistente de usuarios de EV09 con un catálogo de dispositivos y un sistema de préstamos. La aplicación conserva el CRUD existente de `users`, incorpora asociaciones uno-a-muchos y controla la disponibilidad de cada dispositivo durante el ciclo de préstamo y devolución.
+
+- SQLAlchemy 2 define `User`, `Device` y `Loan`, sus claves foráneas y relaciones bidireccionales.
+- Alembic administra el esquema de SQLite y permite actualizarlo de forma versionada.
+- Pydantic valida las solicitudes y serializa respuestas simples o con entidades relacionadas anidadas.
+- Los servicios contienen las reglas de negocio; las rutas exponen los recursos con etiquetas OpenAPI `Users`, `Devices` y `Loans`.
+- Las consultas de préstamos usan `JOIN`, condiciones combinadas y filtros por estado, correo y tipo de dispositivo.
+
+### Estructura del proyecto
+
+```text
+device_systems_final/
+|-- alembic/
+|   |-- env.py
+|   `-- versions/
+|       `-- 4fe8291aff7d_create_devices_and_loans_tables.py
+|-- app/
+|   |-- main.py
+|   |-- database/connection.py
+|   |-- dependencies/
+|   |   |-- database_dependency.py
+|   |   |-- device_dependencies.py
+|   |   |-- loan_dependencies.py
+|   |   `-- user_dependencies.py
+|   |-- models/{user_model,device_model,loan_model}.py
+|   |-- schemas/{user_schema,device_schema,loan_schema}.py
+|   |-- routes/{user_routes,device_routes,loan_routes}.py
+|   `-- services/{user_service,device_service,loan_service}.py
+|-- docs/images/EV10/
+|-- alembic.ini
+|-- device_systems.db
+|-- requirements.txt
+`-- README.md
+```
+
+### Modelos y relaciones
+
+`User` conserva sus campos de EV09 y se relaciona con `Loan` mediante `User.loans` y `Loan.user`. `Device` almacena `name`, `serial_number` único, `device_type`, `brand`, `is_available` (por defecto `true`) y `created_at`; `Device.loans` se asocia con `Loan.device`. Cada préstamo registra usuario y dispositivo por clave foránea, `loan_date`, `return_date` opcional y un estado restringido a `active`, `returned` o `overdue`.
+
+Las relaciones son uno-a-muchos desde `User` y `Device` hacia `Loan`, y muchos-a-uno desde `Loan` hacia cada entidad. `back_populates` mantiene sincronizadas las dos direcciones. No se permite borrar un usuario o dispositivo que tenga historial de préstamos; el API responde `409 Conflict` y preserva la trazabilidad.
+
+### Endpoints EV10
+
+| Método          | Ruta                         | Función                                                              | Respuesta     |
+| :-------------- | :--------------------------- | :------------------------------------------------------------------- | :------------ |
+| `GET`           | `/devices`                   | Lista y filtra con `device_type`, `is_available`, `brand` y `search` | `200`         |
+| `GET`           | `/devices/{device_id}`       | Consulta un dispositivo                                              | `200`         |
+| `POST`          | `/devices`                   | Crea un dispositivo                                                  | `201`         |
+| `PUT` / `PATCH` | `/devices/{device_id}`       | Reemplaza o actualiza sus campos                                     | `200`         |
+| `DELETE`        | `/devices/{device_id}`       | Elimina un dispositivo sin historial                                 | `204`         |
+| `GET` / `POST`  | `/loans`                     | Lista préstamos o registra uno nuevo                                 | `200` / `201` |
+| `GET`           | `/loans/{loan_id}`           | Consulta un préstamo                                                 | `200`         |
+| `PATCH`         | `/loans/{loan_id}`           | Marca un préstamo activo como vencido                                | `200`         |
+| `PATCH`         | `/loans/{loan_id}/return`    | Registra devolución y libera el dispositivo                          | `200`         |
+| `GET`           | `/loans/details`             | Lista préstamos con usuario y dispositivo anidados                   | `200`         |
+| `GET`           | `/users/{user_id}/loans`     | Consulta préstamos de un usuario                                     | `200`         |
+| `GET`           | `/devices/{device_id}/loans` | Consulta préstamos de un dispositivo                                 | `200`         |
+
+Las tres consultas de detalle aceptan filtros opcionales `status`, `user_email` y `device_type`. `POST /loans` verifica usuario, dispositivo y disponibilidad, reserva el dispositivo de forma condicional y crea el préstamo en la misma transacción. La devolución exige un préstamo activo, establece `return_date`, cambia el estado a `returned` y deja el dispositivo disponible.
+
+### Migraciones con Alembic
+
+La revisión inicial se autogeneró frente a la SQLite EV09 existente: crea las tablas nuevas `devices` y `loans`, sin reconstruir `users` ni perder sus registros. Si `users` no existe, la misma revisión crea su esquema compatible antes de crear las claves foráneas. La creación del esquema queda a cargo de Alembic, no de `Base.metadata.create_all()` al iniciar FastAPI.
+
+```powershell
+pip install -r requirements.txt
+alembic revision --autogenerate -m "create devices and loans tables"
+alembic upgrade head
+alembic current
+alembic history
+uvicorn app.main:app --reload
+```
+
+Para una instalación nueva se ejecuta `alembic upgrade head` antes de iniciar Uvicorn. Alembic usa `DATABASE_URL` cuando está definida y, en su ausencia, conecta a `sqlite:///./device_systems.db`. Swagger UI está en `/docs`, ReDoc en `/redoc` y OpenAPI en `/openapi.json`.
+
+### Códigos de respuesta
+
+| Situación                                                              | Código                     |
+| :--------------------------------------------------------------------- | :------------------------- |
+| Lecturas, filtros y actualizaciones válidas                            | `200 OK`                   |
+| Dispositivo o préstamo creado                                          | `201 Created`              |
+| Eliminación válida                                                     | `204 No Content`           |
+| Serie duplicada o solicitud de negocio inválida                        | `400 Bad Request`          |
+| Usuario, dispositivo o préstamo inexistente                            | `404 Not Found`            |
+| Dispositivo no disponible, devolución repetida o entidad con historial | `409 Conflict`             |
+| Cuerpo o parámetros inválidos                                          | `422 Unprocessable Entity` |
+
+El comportamiento anterior de `/users` se conserva. La creación de usuarios con email duplicado mantiene el `400` documentado en EV09.
+
+### Pruebas funcionales
+
+Ejecutar `alembic upgrade head` y `uvicorn app.main:app --reload`; probar en Swagger UI o en Postman/Thunder Client con base `http://127.0.0.1:8000`.
+
+#### Caso 1: Cabecera de versión de la API
+
+![Cabecera de versión de device_systems](docs/images/EV10/01_version_header.png)
+
+_La captura verifica la respuesta HTTP `200` y la cabecera `X-API-Version: 3.0` de la API._
+
+#### Caso 2: Historial de migraciones Alembic
+
+![Historial de migraciones Alembic](docs/images/EV10/02_alembic_history.png)
+
+_La salida de `alembic history` confirma que la revisión `create devices and loans tables` está registrada en el historial de migraciones._
+
+#### Caso 3: Creación de dispositivo
+
+![POST de dispositivo con respuesta 201](docs/images/EV10/03_post_device_201.png)
+
+_`POST /devices` acepta los datos válidos y responde `201 Created` con el dispositivo registrado._
+
+#### Caso 4: Número de serie duplicado
+
+![POST de dispositivo duplicado con respuesta 400](docs/images/EV10/04_post_device_duplicate_400.png)
+
+_`POST /devices` con un `serial_number` ya existente responde `400 Bad Request` y evita duplicar el dispositivo._
+
+#### Caso 5: Validación de datos de dispositivo
+
+![POST de dispositivo inválido con respuesta 422](docs/images/EV10/05_post_device_validation_422.png)
+
+_`POST /devices` con un cuerpo que incumple el schema Pydantic responde `422 Unprocessable Entity`._
+
+#### Caso 6: Filtros del catálogo de dispositivos
+
+![GET de dispositivos filtrados con respuesta 200](docs/images/EV10/06_get_devices_filter_200.png)
+
+_`GET /devices` devuelve `200 OK` y aplica los parámetros de filtro enviados para consultar el catálogo._
+
+#### Caso 7: Creación de préstamo
+
+![POST de préstamo con respuesta 201](docs/images/EV10/07_post_loan_201.png)
+
+_`POST /loans` responde `201 Created` al asociar un usuario con un dispositivo disponible y reservarlo._
+
+#### Caso 8: Préstamo de dispositivo no disponible
+
+![POST de préstamo no disponible con respuesta 409](docs/images/EV10/08_post_loan_unavailable_409.png)
+
+_`POST /loans` responde `409 Conflict` cuando se intenta prestar un dispositivo que ya está ocupado._
+
+#### Caso 9: Bloqueo de disponibilidad durante un préstamo
+
+![PATCH de dispositivo bloqueado con respuesta 409](docs/images/EV10/09_patch_device_lock_409.png)
+
+_`PATCH /devices/{device_id}` no permite establecer `is_available=true` mientras existe un préstamo activo y responde `409 Conflict`._
+
+#### Caso 10: Consulta de préstamos con JOIN
+
+![GET de detalles de préstamos con respuesta 200](docs/images/EV10/10_get_loan_details_join_200.png)
+
+_`GET /loans/details` responde `200 OK`; la consulta con JOIN devuelve los datos relacionados de usuario y dispositivo junto con los filtros aplicados._
+
+#### Caso 11: Devolución de un préstamo
+
+![PATCH de devolución de préstamo con respuesta 200](docs/images/EV10/11_patch_loan_return_200.png)
+
+_`PATCH /loans/{loan_id}/return` responde `200 OK`, marca el préstamo como `returned`, asigna la fecha de devolución y libera el dispositivo._
+
+#### Caso 12: Protección del historial de préstamos
+
+![Eliminación de dispositivo con historial bloqueada con respuesta 409](docs/images/EV10/12_delete_device_history_409.png)
+
+_`DELETE /devices/{device_id}` responde `409 Conflict` cuando el dispositivo tiene historial, preservando la integridad referencial._
+
+Además, verificar que `GET /users` y el CRUD de usuarios de EV09 siguen respondiendo correctamente. Las etiquetas `Users`, `Devices` y `Loans` agrupan las operaciones en Swagger.
+
+### Diferencia entre relaciones y migraciones
+
+Las relaciones ORM describen cómo navegar entidades relacionadas durante la ejecución: por ejemplo, `loan.user` obtiene al usuario y `user.loans` obtiene sus préstamos. No crean ni versionan por sí mismas el esquema SQL. Las claves foráneas y restricciones protegen la integridad en la base de datos, mientras Alembic registra cambios de esquema como revisiones reproducibles (`revision`, `upgrade` y `downgrade`). Así, `relationship()` modela asociaciones para el código; Alembic administra su evolución persistente.

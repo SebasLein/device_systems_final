@@ -8,7 +8,7 @@ from app.dependencies.user_dependencies import (
     UserServiceDependency,
 )
 from app.schemas.user_schema import UserCreate, UserPatch, UserResponse, UserRole, UserUpdate
-from app.services.user_service import DuplicateEmailError, UserNotFoundError
+from app.services.user_service import DuplicateEmailError, UserHasLoansError, UserNotFoundError
 
 router = APIRouter(prefix="/users", tags=["Users"])
 UserId = Annotated[int, Path(..., ge=1, description="ID del usuario")]
@@ -19,6 +19,11 @@ def raise_http_error(error: Exception) -> None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Usuario no encontrado",
+        )
+    if isinstance(error, UserHasLoansError):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No se puede eliminar un usuario con historial de préstamos.",
         )
     raise HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
@@ -60,7 +65,7 @@ def get_users(
     summary="Consultar un usuario",
     description="Obtiene un usuario existente mediante su identificador.",
     response_description="Datos del usuario consultado.",
-    responses={404: {"description": "Usuario no encontrado."}, 422: {"description": "ID inválido."}},
+    responses={404: {"description": "Usuario no encontrado."}, 409: {"description": "Tiene historial de préstamos."}, 422: {"description": "ID inválido."}},
 )
 def get_user_by_id(_headers: ApiHeadersDependency, user: UserByIdDependency):
     return user
@@ -162,6 +167,6 @@ def delete_user(
 ):
     try:
         user_service.delete_user(user_id)
-    except UserNotFoundError as error:
+    except (UserNotFoundError, UserHasLoansError) as error:
         raise_http_error(error)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

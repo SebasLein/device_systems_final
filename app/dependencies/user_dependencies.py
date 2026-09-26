@@ -34,7 +34,7 @@ from fastapi import Response
 
 def set_api_headers(response: Response) -> None:
     response.headers["X-App-Name"] = "device_systems"
-    response.headers["X-API-Version"] = "2.0"
+    response.headers["X-API-Version"] = "3.0"
 
 
 ApiHeadersDependency = Annotated[None, Depends(set_api_headers)]
