@@ -1,7 +1,9 @@
 from typing import Annotated, List, Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Path, Query, Response, status
+from fastapi import APIRouter, HTTPException, Path, Query, Request, Response, status
 
+from app.auth.rate_limiter import limiter
+from app.dependencies.auth_dependency import AdminUserDependency, CurrentActiveUserDependency
 from app.dependencies.user_dependencies import (
     ApiHeadersDependency,
     UserByIdDependency,
@@ -39,8 +41,11 @@ def raise_http_error(error: Exception) -> None:
     response_description="Lista de usuarios registrados.",
     responses={422: {"description": "Parámetros de consulta inválidos."}},
 )
+@limiter.limit("30/minute")
 def get_users(
+    request: Request,
     _headers: ApiHeadersDependency,
+    _current_user: CurrentActiveUserDependency,
     user_service: UserServiceDependency,
     role: Optional[UserRole] = Query(None, description="Filtrar por rol"),
     is_active: Optional[bool] = Query(None, description="Filtrar por estado"),
@@ -67,7 +72,11 @@ def get_users(
     response_description="Datos del usuario consultado.",
     responses={404: {"description": "Usuario no encontrado."}, 409: {"description": "Tiene historial de préstamos."}, 422: {"description": "ID inválido."}},
 )
-def get_user_by_id(_headers: ApiHeadersDependency, user: UserByIdDependency):
+def get_user_by_id(
+    _headers: ApiHeadersDependency,
+    _current_user: CurrentActiveUserDependency,
+    user: UserByIdDependency,
+):
     return user
 
 
@@ -82,6 +91,7 @@ def get_user_by_id(_headers: ApiHeadersDependency, user: UserByIdDependency):
 )
 def create_user(
     _headers: ApiHeadersDependency,
+    _admin: AdminUserDependency,
     user_service: UserServiceDependency,
     user_data: UserCreate,
     response: Response,
@@ -108,6 +118,7 @@ def create_user(
 )
 def replace_user(
     _headers: ApiHeadersDependency,
+    _admin: AdminUserDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
     user_data: UserUpdate,
@@ -133,6 +144,7 @@ def replace_user(
 )
 def update_user(
     _headers: ApiHeadersDependency,
+    _admin: AdminUserDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
     user_data: UserPatch,
@@ -161,6 +173,7 @@ def update_user(
 )
 def delete_user(
     _headers: ApiHeadersDependency,
+    _admin: AdminUserDependency,
     user_service: UserServiceDependency,
     user_id: UserId,
     _existing_user: UserByIdDependency,

@@ -1,7 +1,9 @@
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, HTTPException, Path, Query, status
+from fastapi import APIRouter, HTTPException, Path, Query, Request, status
 
+from app.auth.rate_limiter import limiter
+from app.dependencies.auth_dependency import AdminOrSupportUserDependency, CurrentActiveUserDependency
 from app.dependencies.loan_dependencies import LoanServiceDependency
 from app.schemas.loan_schema import LoanCreate, LoanDetailResponse, LoanResponse, LoanStatus, LoanUpdate
 from app.services.loan_service import (
@@ -29,6 +31,7 @@ def raise_loan_error(error: Exception) -> None:
 
 @router.get("/loans", response_model=list[LoanResponse], summary="Listar préstamos")
 def list_loans(
+    _actor: AdminOrSupportUserDependency,
     loan_service: LoanServiceDependency,
     loan_status: Optional[LoanStatus] = Query(None, alias="status"),
 ):
@@ -45,7 +48,18 @@ def list_loans(
     responses={404: {"description": "Usuario o dispositivo no encontrado."}, 409: {"description": "Dispositivo no disponible."}},
     summary="Crear un préstamo",
 )
-def create_loan(loan_data: LoanCreate, loan_service: LoanServiceDependency):
+@limiter.limit("10/minute")
+def create_loan(
+    request: Request,
+    loan_data: LoanCreate,
+    loan_service: LoanServiceDependency,
+    current_user: CurrentActiveUserDependency,
+):
+    if (
+        current_user.role not in ("admin", "support")
+        and loan_data.user_id != current_user.id
+    ):
+        raise HTTPException(status_code=403, detail="Solo puede solicitar préstamos para su cuenta.")
     try:
         return loan_service.create_loan(loan_data.user_id, loan_data.device_id)
     except (LoanUserNotFoundError, LoanDeviceNotFoundError, DeviceUnavailableError, LoanStateConflictError) as error:
@@ -58,6 +72,7 @@ def create_loan(loan_data: LoanCreate, loan_service: LoanServiceDependency):
     summary="Consultar préstamos con usuario y dispositivo",
 )
 def get_loan_details(
+    _actor: AdminOrSupportUserDependency,
     loan_service: LoanServiceDependency,
     loan_status: Optional[LoanStatus] = Query(None, alias="status"),
     user_email: Optional[str] = Query(None),
@@ -78,11 +93,14 @@ def get_loan_details(
 )
 def get_user_loans(
     user_id: UserId,
+    current_user: CurrentActiveUserDependency,
     loan_service: LoanServiceDependency,
     loan_status: Optional[LoanStatus] = Query(None, alias="status"),
     user_email: Optional[str] = Query(None),
     device_type: Optional[str] = Query(None),
 ):
+    if current_user.role not in ("admin", "support") and current_user.id != user_id:
+        raise HTTPException(status_code=403, detail="Solo puede consultar sus propios préstamos.")
     try:
         return loan_service.list_user_loans(
             user_id,
@@ -102,6 +120,7 @@ def get_user_loans(
 )
 def get_device_loans(
     device_id: DeviceId,
+    _actor: AdminOrSupportUserDependency,
     loan_service: LoanServiceDependency,
     loan_status: Optional[LoanStatus] = Query(None, alias="status"),
     user_email: Optional[str] = Query(None),
@@ -124,7 +143,11 @@ def get_device_loans(
     responses={404: {"description": "Préstamo no encontrado."}},
     summary="Consultar un préstamo",
 )
-def get_loan(loan_id: LoanId, loan_service: LoanServiceDependency):
+def get_loan(
+    loan_id: LoanId,
+    loan_service: LoanServiceDependency,
+    _actor: AdminOrSupportUserDependency,
+):
     try:
         return loan_service.get_loan(loan_id)
     except LoanNotFoundError as error:
@@ -152,7 +175,11 @@ def update_loan(loan_id: LoanId, loan_data: LoanUpdate, loan_service: LoanServic
     responses={404: {"description": "Préstamo no encontrado."}, 409: {"description": "El préstamo no está activo."}},
     summary="Registrar la devolución de un préstamo",
 )
-def return_loan(loan_id: LoanId, loan_service: LoanServiceDependency):
+def return_loan(
+    loan_id: LoanId,
+    loan_service: LoanServiceDependency,
+    _actor: AdminOrSupportUserDependency,
+):
     try:
         return loan_service.return_loan(loan_id)
     except (LoanNotFoundError, LoanStateConflictError) as error:

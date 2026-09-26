@@ -709,3 +709,153 @@ Además, verificar que `GET /users` y el CRUD de usuarios de EV09 siguen respond
 ### Diferencia entre relaciones y migraciones
 
 Las relaciones ORM describen cómo navegar entidades relacionadas durante la ejecución: por ejemplo, `loan.user` obtiene al usuario y `user.loans` obtiene sus préstamos. No crean ni versionan por sí mismas el esquema SQL. Las claves foráneas y restricciones protegen la integridad en la base de datos, mientras Alembic registra cambios de esquema como revisiones reproducibles (`revision`, `upgrade` y `downgrade`). Así, `relationship()` modela asociaciones para el código; Alembic administra su evolución persistente.
+
+## Evidencia EV11: GA1-220501096-01-AA1-EV11
+
+**GA1-220501096-01-AA1-EV11 – FastAPI Seguridad: Autenticación, Middleware, CORS, Rate Limiting y Validación Avanzada**
+
+### Descripción
+
+EV11 añade autenticación basada en contraseñas bcrypt y tokens JWT, autorización por roles, limitación de solicitudes, CORS de orígenes permitidos y trazabilidad por solicitud. Las respuestas de usuario se serializan mediante `UserResponse`, que no incluye `hashed_password`.
+
+Las cuentas existentes se conservan en la migración. Como EV10 no almacenaba contraseñas, reciben un marcador no autenticable (`!password-reset-required!`) y deben completar un proceso de restablecimiento antes de iniciar sesión; no se asignan contraseñas conocidas por defecto.
+
+### Autenticación y autorización
+
+- `POST /auth/register` crea cuentas con rol `user` y exige una contraseña de ocho o más caracteres, con mayúscula, minúscula y número, sin espacios.
+- `POST /auth/login` acepta JSON (`email`, `password`) o formulario OAuth2 (`username`, `password`) y devuelve un bearer token.
+- `GET /auth/me` devuelve el perfil activo autenticado, nunca el hash.
+- `OAuth2PasswordBearer` usa `/auth/login` como `tokenUrl`, por lo que Swagger UI puede autorizar solicitudes con JWT.
+- Las rutas verifican cuentas activas y los roles necesarios: `admin` o `support` pueden crear/actualizar dispositivos y gestionar consultas/devoluciones de préstamos; solo `admin` puede eliminar dispositivos. Las lecturas de usuarios requieren autenticación y las mutaciones del CRUD de usuarios requieren administrador.
+- Los usuarios solo consultan sus propios préstamos; `admin` y `support` pueden consultar préstamos de cualquier usuario.
+
+Las contraseñas se procesan con Passlib/bcrypt y los JWT se firman con la clave definida en el entorno. Copiar `.env.example` a `.env`, definir un `SECRET_KEY` aleatorio y mantener `.env` fuera del control de versiones. Si no se configura una clave, se genera una aleatoria por proceso: esto sirve para desarrollo de un solo proceso, pero invalida tokens al reiniciar y no debe usarse en despliegues con múltiples workers. `bcrypt<4.1` se fija para conservar compatibilidad con Passlib 1.7.4.
+
+### Middleware, CORS y límites
+
+El middleware mide la duración de cada solicitud (`X-Process-Time`), añade `X-App-Name`, genera o propaga `X-Request-ID` y registra método, ruta y código HTTP. CORS permite credenciales solo para `http://localhost:5173` y `http://localhost:3000`.
+
+Los límites son `POST /auth/login` (5/minuto), `POST /auth/register` (3/minuto), `GET /users` (30/minuto) y `POST /loans` (10/minuto). Al superar el límite, SlowAPI responde `429 Too Many Requests`.
+
+No se debe configurar `allow_origins=["*"]` junto con `allow_credentials=True` en producción. Los navegadores no permiten que una respuesta con credenciales use `Access-Control-Allow-Origin: *`; además, reflejar cualquier origen amplía innecesariamente qué sitios pueden realizar solicitudes autenticadas desde el navegador. Se deben enumerar los orígenes de confianza explícitos y separar la configuración de desarrollo de la de producción.
+
+### Migración y ejecución
+
+```powershell
+pip install -r requirements.txt
+alembic revision --autogenerate -m "add authentication fields to users"
+alembic upgrade head
+uvicorn app.main:app --reload
+```
+
+La revisión agrega `hashed_password` mediante una columna temporal nullable, marca las cuentas antiguas como pendientes de restablecimiento y luego aplica `NOT NULL`, preservando los registros existentes. Configurar las variables indicadas en `.env.example` antes del despliegue y sustituir la clave secreta de ejemplo por una generada criptográficamente.
+
+### Casos de prueba EV11
+
+Ejecutar las pruebas desde Swagger UI (`/docs`) o Postman/Thunder Client. Las 17 capturas adjuntas documentan los resultados de esta evidencia.
+
+#### 1. Registro de cuenta válido
+
+![Registro válido con respuesta HTTP 201](docs/images/EV11/01_auth_register_201.png)
+
+`POST /auth/register` devuelve `201 Created` para una contraseña válida. La cuenta se crea con rol `user` y la respuesta no expone `hashed_password`; el resultado confirma el registro sin filtrar el hash.
+
+#### 2. Validación de contraseña débil
+
+![Registro rechazado por contraseña débil con respuesta HTTP 422](docs/images/EV11/02_auth_register_weak_password_422.png)
+
+`POST /auth/register` devuelve `422 Unprocessable Entity` cuando la contraseña no cumple las reglas de longitud y complejidad. La validación rechaza los datos antes de crear una cuenta.
+
+#### 3. Registro con correo duplicado
+
+![Correo duplicado rechazado con respuesta HTTP 409](docs/images/EV11/03_auth_register_duplicate_email_409.png)
+
+`POST /auth/register` devuelve `409 Conflict` si el correo ya está registrado. La restricción evita duplicar cuentas y conserva el usuario existente.
+
+#### 4. Inicio de sesión OAuth2 mediante formulario
+
+![Inicio de sesión OAuth2 con formulario y respuesta HTTP 200](docs/images/EV11/04_auth_login_form_200.png)
+
+`POST /auth/login` recibe `username` y `password` como formulario OAuth2 y devuelve `200 OK` con un bearer JWT cuando las credenciales son válidas. Confirma la compatibilidad con el flujo de autorización de Swagger.
+
+#### 5. Inicio de sesión con JSON
+
+![Inicio de sesión JSON con respuesta HTTP 200](docs/images/EV11/05_auth_login_json_200.png)
+
+`POST /auth/login` acepta `email` y `password` en JSON y responde `200 OK` con `access_token` de tipo `bearer`. El resultado valida el flujo de autenticación para clientes API.
+
+#### 6. Rechazo de credenciales incorrectas
+
+![Credenciales incorrectas rechazadas con respuesta HTTP 401](docs/images/EV11/06_auth_login_invalid_credentials_401.png)
+
+`POST /auth/login` devuelve `401 Unauthorized` si el correo o la contraseña no son válidos, con un mensaje genérico que no revela cuál credencial falló.
+
+#### 7. Consulta del perfil autenticado
+
+![Perfil propio consultado con JWT y respuesta HTTP 200](docs/images/EV11/07_auth_me_200.png)
+
+`GET /auth/me` devuelve `200 OK` con un JWT válido y cuenta activa. La respuesta contiene el perfil autenticado, pero omite el hash de contraseña.
+
+#### 8. Ruta protegida sin token
+
+![Solicitud protegida sin token rechazada con respuesta HTTP 401](docs/images/EV11/08_protected_route_missing_token_401.png)
+
+Una solicitud a una ruta protegida sin bearer token devuelve `401 Unauthorized`. La prueba confirma que la dependencia de autenticación exige credenciales antes de conceder acceso.
+
+#### 9. Creación de dispositivo con rol insuficiente
+
+![Creación de dispositivo prohibida con respuesta HTTP 403](docs/images/EV11/09_devices_create_forbidden_403.png)
+
+`POST /devices` devuelve `403 Forbidden` cuando el usuario autenticado no tiene rol `admin` ni `support`. RBAC bloquea la operación y evita cambios no autorizados.
+
+#### 10. Solicitud de préstamo para otro usuario
+
+![Préstamo para una cuenta ajena rechazado con respuesta HTTP 403](docs/images/EV11/10_loans_create_other_user_forbidden_403.png)
+
+`POST /loans` devuelve `403 Forbidden` cuando un usuario sin rol de staff intenta solicitar un préstamo para una cuenta distinta de la propia. La validación de propiedad limita la operación a su titular.
+
+#### 11. Límite de solicitudes excedido
+
+![Rate limit excedido con respuesta HTTP 429](docs/images/EV11/11_rate_limit_exceeded_429.png)
+
+Al superar el límite configurado del endpoint, SlowAPI responde `429 Too Many Requests`. Esta prueba verifica la protección contra solicitudes repetidas; `/auth/login` permite cinco intentos por minuto y `/auth/register`, tres.
+
+#### 12. Cabeceras del middleware
+
+![Respuesta HTTP 200 con cabeceras de trazabilidad del middleware](docs/images/EV11/12_middleware_headers_200.png)
+
+La solicitud exitosa devuelve `200 OK` junto con `X-App-Name`, `X-Request-ID` y `X-Process-Time`. Las cabeceras confirman la identificación y medición de la solicitud.
+
+#### 13. Preflight de CORS
+
+![Respuesta al preflight CORS para un origen permitido](docs/images/EV11/13_cors_preflight_response.png)
+
+La petición `OPTIONS` al origen permitido obtiene respuesta satisfactoria (`200 OK`) y las cabeceras CORS esperadas, incluido `Access-Control-Allow-Credentials: true`. Esto confirma el acceso desde los orígenes configurados en el middleware.
+
+#### 14. Migración Alembic y conservación de datos
+
+![Migración Alembic en SQLite con conservación de los registros](docs/images/EV11/14_alembic_sqlite_data_preservation.png)
+
+Esta verificación de base de datos no es un endpoint HTTP y, por tanto, no tiene código de estado HTTP. La revisión Alembic agrega `hashed_password`, completa las cuentas existentes con el marcador de restablecimiento y conserva sus registros antes de aplicar `NOT NULL`.
+
+#### 15. Swagger UI: configuración OAuth2
+
+![Configuración del flujo OAuth2 en Swagger UI, paso 1](docs/images/EV11/15_swagger_oauth2_01.png)
+
+La documentación OpenAPI expone OAuth2 con `tokenUrl=/auth/login`. La configuración permite a Swagger solicitar un JWT; la autenticación con credenciales válidas devuelve `200 OK`.
+
+#### 16. Swagger UI: autorización con credenciales
+
+![Autorización con OAuth2 en Swagger UI, paso 2](docs/images/EV11/16_swagger_oauth2_02.png)
+
+Este paso del flujo envía las credenciales al endpoint OAuth2 y obtiene un bearer token con `200 OK`. El token queda disponible para las siguientes solicitudes protegidas.
+
+#### 17. Swagger UI: acceso con bearer JWT
+
+![Uso del bearer JWT en Swagger UI, paso 3](docs/images/EV11/17_swagger_oauth2_03.png)
+
+Swagger adjunta el JWT a las solicitudes protegidas; con un token válido, la operación autorizada responde `200 OK`. Un token ausente o inválido se rechaza con `401 Unauthorized`, confirmando la autenticación del flujo.
+
+### Reflexión sobre seguridad en APIs REST
+
+La seguridad de una API REST requiere controles complementarios: almacenar hashes en lugar de contraseñas, autenticar cada solicitud protegida, validar el estado y rol del usuario, limitar intentos repetidos y restringir los orígenes del navegador. JWT facilita transmitir identidad entre solicitudes, pero depende de una clave secreta fuerte, expiraciones razonables y transporte HTTPS. El middleware de tiempo e identificador mejora la observabilidad sin sustituir auditorías ni controles de acceso. La validación por capas y las respuestas genéricas de autenticación reducen filtraciones, mientras las pruebas negativas verifican que las rutas rechacen credenciales ausentes, inválidas o insuficientes.

@@ -41,9 +41,9 @@ def seed_database() -> None:
             return
         db.add_all(
             [
-                User(name="Carlos Gómez", email="carlos@example.com", role="admin", is_active=True),
-                User(name="Ana López", email="ana@example.com", role="support", is_active=True),
-                User(name="Beatriz Peña", email="beatriz@example.com", role="user", is_active=False),
+                User(name="Carlos Gómez", email="carlos@example.com", role="admin", is_active=True, hashed_password="!password-reset-required!"),
+                User(name="Ana López", email="ana@example.com", role="support", is_active=True, hashed_password="!password-reset-required!"),
+                User(name="Beatriz Peña", email="beatriz@example.com", role="user", is_active=False, hashed_password="!password-reset-required!"),
             ]
         )
         db.commit()

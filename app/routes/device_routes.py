@@ -2,6 +2,7 @@ from typing import Annotated, Optional
 
 from fastapi import APIRouter, HTTPException, Path, Query, Response, status
 
+from app.dependencies.auth_dependency import AdminOrSupportUserDependency, AdminUserDependency
 from app.dependencies.device_dependencies import DeviceServiceDependency
 from app.schemas.device_schema import DeviceCreate, DevicePatch, DeviceResponse, DeviceUpdate
 from app.services.device_service import (
@@ -66,7 +67,11 @@ def get_device(device_id: DeviceId, device_service: DeviceServiceDependency):
     responses={400: {"description": "Número de serie duplicado."}},
     summary="Registrar un dispositivo",
 )
-def create_device(device_data: DeviceCreate, device_service: DeviceServiceDependency):
+def create_device(
+    device_data: DeviceCreate,
+    device_service: DeviceServiceDependency,
+    _actor: AdminOrSupportUserDependency,
+):
     try:
         return device_service.create_device(device_data.model_dump())
     except DuplicateSerialNumberError as error:
@@ -83,6 +88,7 @@ def replace_device(
     device_id: DeviceId,
     device_data: DeviceUpdate,
     device_service: DeviceServiceDependency,
+    _actor: AdminOrSupportUserDependency,
 ):
     try:
         return device_service.update_device(device_id, device_data.model_dump())
@@ -100,6 +106,7 @@ def patch_device(
     device_id: DeviceId,
     device_data: DevicePatch,
     device_service: DeviceServiceDependency,
+    _actor: AdminOrSupportUserDependency,
 ):
     update_data = device_data.model_dump(exclude_unset=True)
     if not update_data:
@@ -116,7 +123,11 @@ def patch_device(
     responses={404: {"description": "No encontrado."}, 409: {"description": "Tiene historial de préstamos."}},
     summary="Eliminar un dispositivo",
 )
-def delete_device(device_id: DeviceId, device_service: DeviceServiceDependency):
+def delete_device(
+    device_id: DeviceId,
+    device_service: DeviceServiceDependency,
+    _admin: AdminUserDependency,
+):
     try:
         device_service.delete_device(device_id)
     except (DeviceNotFoundError, DeviceHasLoansError) as error:

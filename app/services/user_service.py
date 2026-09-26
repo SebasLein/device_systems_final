@@ -61,6 +61,8 @@ class UserService:
         return user
 
     def create_user(self, user_data: dict) -> User:
+        user_data = dict(user_data)
+        user_data.setdefault("hashed_password", "!password-reset-required!")
         if self.database.scalar(select(User).where(User.email == user_data["email"])):
             raise DuplicateEmailError(user_data["email"])
 
