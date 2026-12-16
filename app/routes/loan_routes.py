@@ -160,7 +160,12 @@ def get_loan(
     responses={400: {"description": "Solicitud vacía."}, 404: {"description": "Préstamo no encontrado."}, 409: {"description": "Transición inválida."}},
     summary="Actualizar el estado de un préstamo",
 )
-def update_loan(loan_id: LoanId, loan_data: LoanUpdate, loan_service: LoanServiceDependency):
+def update_loan(
+    loan_id: LoanId,
+    loan_data: LoanUpdate,
+    loan_service: LoanServiceDependency,
+    _actor: AdminOrSupportUserDependency,
+):
     if loan_data.status is None:
         raise HTTPException(status_code=400, detail="Debe indicar el estado que desea asignar.")
     try:
